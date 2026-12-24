@@ -2,7 +2,7 @@
   "_notice": "公開參考預設值；請勿於公開儲存庫寫入公司真實底價。",
   "brandName": "ZEROVA",
   "toolTitle": "儲能投資效益與 ROI 評估工具",
-  "toolSubtitle": "通用版表後儲能 ROI 試算｜800kW 起自動契約容量尋優",
+  "toolSubtitle": "通用版表後儲能 ROI 試算｜支援代表月份與 15 分鐘需量表分析",
   "unitKw": 125,
   "unitKwh": 261,
   "costMode": "per_kwh",

@@ -1,4 +1,4 @@
-/* ZEROVA BESS ROI Calculator — Static Edition v3 */
+/* ZEROVA BESS ROI Calculator — Static Edition v4 */
 :root {
   --bg: #f4f7fb;
   --bg-card: #ffffff;
@@ -434,4 +434,135 @@ table.data-table tr.row-total td {
     display: block !important; margin-bottom: 12px;
     border-bottom: 2px solid #0c1f3d; padding-bottom: 8px;
   }
+}
+
+
+/* v4 15-Minute CSV Import & Profile Visualization */
+.src-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: var(--bg-subtle);
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  margin-bottom: 11px;
+}
+.src-tab-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 6px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.src-tab-btn.active {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(0, 82, 204, 0.25);
+}
+.csv-dropzone {
+  border: 2px dashed var(--border-strong);
+  border-radius: 10px;
+  padding: 18px 12px;
+  text-align: center;
+  background: var(--bg-subtle);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  margin-bottom: 10px;
+}
+.csv-dropzone:hover, .csv-dropzone.dragover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.csv-dropzone strong {
+  display: block;
+  font-size: 13px;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.csv-dropzone span {
+  display: block;
+  font-size: 11px;
+  color: var(--text-soft);
+  line-height: 1.45;
+}
+.csv-meta-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  padding: 10px 11px;
+  margin-bottom: 10px;
+  font-size: 11.5px;
+}
+.csv-meta-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.csv-meta-head strong {
+  font-size: 12px;
+  word-break: break-all;
+}
+.csv-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 10px;
+  color: var(--text-muted);
+}
+.csv-meta-grid b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.legend-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--text-muted);
+  align-items: center;
+}
+.legend-inline .lg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.legend-inline i {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+}
+.legend-inline i.dash {
+  background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px);
+  height: 2px;
+}
+.profile-card-inner {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 10px 12px;
+}
+.profile-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.csv-empty-notice {
+  background: var(--warn-soft);
+  border-left: 3px solid var(--warn);
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  margin-bottom: 14px;
 }

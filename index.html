@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ZEROVA 儲能投資效益與 ROI 評估工具｜通用版</title>
-  <meta name="description" content="通用版表後儲能與 ESCO 分潤 ROI 試算工具，支援高壓電動車、低壓電動車、高壓二段式與三段式電價，自 800kW 起自動向下尋優並支援手動調整目標契約容量與獨立選擇 ADR、表後即時備轉。" />
+  <meta name="description" content="通用版表後儲能與 ESCO 分潤 ROI 試算工具，支援手動輸入代表月份與匯入台電 15 分鐘需量表 CSV 兩種模式切換，自 800kW 起自動尋優契約容量與儲能配置。" />
   <link rel="stylesheet" href="./assets/styles.css" />
 </head>
 <body>
@@ -16,7 +16,7 @@
         <div class="brand-mark">Z</div>
         <div class="brand-text">
           <h1 id="appBrandTitle">ZEROVA 儲能投資效益與 ROI 評估工具</h1>
-          <span id="appBrandSubtitle">通用版表後儲能 ROI 試算｜800kW 起自動契約容量尋優</span>
+          <span id="appBrandSubtitle">通用版表後儲能 ROI 試算｜支援代表月份與 15 分鐘需量表分析</span>
         </div>
       </div>
       <div class="toolbar">
@@ -26,7 +26,7 @@
           <option value="hv3_factory_demo">範例：製造廠區（高壓三段式）</option>
           <option value="blank">空白案場（現場手填）</option>
         </select>
-        <div class="divider-v"></div>
+        <div class="divider-v" id="presetDivider"></div>
         <button type="button" class="btn btn-accent" id="btnPrintPdf">匯出 PDF</button>
         <button type="button" class="btn" id="btnTheme" title="切換深淺色主題">深色</button>
       </div>
@@ -34,20 +34,26 @@
   </header>
 
   <main class="container">
-    <!-- Left Column: Streamlined Input Form -->
+    <!-- Left Column: Input Form -->
     <aside class="input-column">
       <div class="card">
         <div class="card-header mb-0">
           <h2 class="card-title">案場與用電輸入</h2>
-          <span class="badge badge-blue">通用評估版</span>
+          <span class="badge badge-blue" id="inputModeBadge">代表月份初估</span>
         </div>
         <div class="card-sub" style="margin-bottom:10px;">
-          客戶端輸出只需輸入案場名稱；夏月與非夏月各擇一代表月份即可試算
+          可切換「手動代表月份」或「匯入 15 分鐘 CSV」，擇一方式分析
         </div>
 
         <div class="field">
           <label for="siteName">案場名稱 <span class="hint">報表與 PDF 標題</span></label>
           <input type="text" id="siteName" placeholder="請輸入客戶或場站名稱" />
+        </div>
+
+        <!-- Mutually Exclusive Data Source Switch -->
+        <div class="src-tabs" role="tablist" aria-label="資料來源切換">
+          <button type="button" class="src-tab-btn active" id="tabSrcManual" data-src="manual" role="tab" aria-selected="true">手動代表月份</button>
+          <button type="button" class="src-tab-btn" id="tabSrcCsv" data-src="csv" role="tab" aria-selected="false">匯入 15 分鐘 CSV</button>
         </div>
 
         <div class="field">
@@ -69,72 +75,103 @@
           </div>
         </div>
 
-        <!-- Representative Summer Month -->
-        <div class="season-box summer">
-          <div class="season-head">
-            <strong style="color:var(--warn);">夏月代表月份（6–9 月）</strong>
-            <select id="summerMonth" aria-label="夏月代表月份">
-              <option value="6">6 月（21 工作日）</option>
-              <option value="7" selected>7 月（23 工作日）</option>
-              <option value="8">8 月（21 工作日）</option>
-              <option value="9">9 月（20 工作日）</option>
-            </select>
-          </div>
-          <div class="card-sub" id="summerPeriodHint" style="margin-bottom:7px;"></div>
-          <div class="grid-2">
-            <div class="field">
-              <label for="summerPeakKwh" id="lblSummerPeak">夏月尖峰總度數</label>
-              <div class="input-wrap has-unit"><input type="number" id="summerPeakKwh" min="0" step="100" /><span class="unit-tag">度</span></div>
+        <!-- SOURCE A: Manual Representative Months (shown ONLY in manual mode) -->
+        <div id="manualInputSection">
+          <div class="season-box summer">
+            <div class="season-head">
+              <strong style="color:var(--warn);">夏月代表月份（6–9 月）</strong>
+              <select id="summerMonth" aria-label="夏月代表月份">
+                <option value="6">6 月（21 工作日）</option>
+                <option value="7" selected>7 月（23 工作日）</option>
+                <option value="8">8 月（21 工作日）</option>
+                <option value="9">9 月（20 工作日）</option>
+              </select>
+            </div>
+            <div class="card-sub" id="summerPeriodHint" style="margin-bottom:7px;"></div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="summerPeakKwh" id="lblSummerPeak">夏月尖峰總度數</label>
+                <div class="input-wrap has-unit"><input type="number" id="summerPeakKwh" min="0" step="100" /><span class="unit-tag">度</span></div>
+              </div>
+              <div class="field">
+                <label for="summerOffpeakKwh" id="lblSummerOff">夏月離峰總度數</label>
+                <div class="input-wrap has-unit"><input type="number" id="summerOffpeakKwh" min="0" step="100" /><span class="unit-tag">度</span></div>
+              </div>
+            </div>
+            <div class="field hidden" id="summerSemiField">
+              <label for="summerSemiKwh" id="lblSummerSemi">夏月半尖峰度數（選填）</label>
+              <div class="input-wrap has-unit"><input type="number" id="summerSemiKwh" min="0" step="100" /><span class="unit-tag">度</span></div>
             </div>
             <div class="field">
-              <label for="summerOffpeakKwh" id="lblSummerOff">夏月離峰總度數</label>
-              <div class="input-wrap has-unit"><input type="number" id="summerOffpeakKwh" min="0" step="100" /><span class="unit-tag">度</span></div>
+              <label for="summerMaxKw">夏月最高需量</label>
+              <div class="input-wrap has-unit"><input type="number" id="summerMaxKw" min="0" step="1" /><span class="unit-tag">kW</span></div>
             </div>
           </div>
-          <div class="field hidden" id="summerSemiField">
-            <label for="summerSemiKwh" id="lblSummerSemi">夏月半尖峰度數（選填）</label>
-            <div class="input-wrap has-unit"><input type="number" id="summerSemiKwh" min="0" step="100" /><span class="unit-tag">度</span></div>
+
+          <div class="season-box nonsummer">
+            <div class="season-head">
+              <strong style="color:var(--primary);">非夏月代表月份（10–5 月）</strong>
+              <select id="nonsummerMonth" aria-label="非夏月代表月份">
+                <option value="10" selected>10 月（22 工作日）</option>
+                <option value="11">11 月（21 工作日）</option>
+                <option value="12">12 月（22 工作日）</option>
+                <option value="1">1 月（21 工作日）</option>
+                <option value="2">2 月（15 工作日・春節）</option>
+                <option value="3">3 月（22 工作日）</option>
+                <option value="4">4 月（22 工作日）</option>
+                <option value="5">5 月（20 工作日）</option>
+              </select>
+            </div>
+            <div class="card-sub" id="nonsummerPeriodHint" style="margin-bottom:7px;"></div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="nonsummerPeakKwh" id="lblNonsummerPeak">非夏月尖峰總度數</label>
+                <div class="input-wrap has-unit"><input type="number" id="nonsummerPeakKwh" min="0" step="100" /><span class="unit-tag">度</span></div>
+              </div>
+              <div class="field">
+                <label for="nonsummerOffpeakKwh" id="lblNonsummerOff">非夏月離峰總度數</label>
+                <div class="input-wrap has-unit"><input type="number" id="nonsummerOffpeakKwh" min="0" step="100" /><span class="unit-tag">度</span></div>
+              </div>
+            </div>
+            <div class="field">
+              <label for="nonsummerMaxKw">非夏月最高需量</label>
+              <div class="input-wrap has-unit"><input type="number" id="nonsummerMaxKw" min="0" step="1" /><span class="unit-tag">kW</span></div>
+            </div>
           </div>
-          <div class="field">
-            <label for="summerMaxKw">夏月最高需量</label>
-            <div class="input-wrap has-unit"><input type="number" id="summerMaxKw" min="0" step="1" /><span class="unit-tag">kW</span></div>
+          <div id="twoMonthAlerts"></div>
+        </div>
+
+        <!-- SOURCE B: 15-Minute CSV Upload (shown ONLY in csv mode) -->
+        <div id="csvInputSection" class="hidden">
+          <input type="file" id="csvFileInput" accept=".csv,text/csv" class="hidden" />
+          <div class="csv-dropzone" id="csvDropzone" role="button" tabindex="0" aria-label="拖曳或點擊上傳台電 15 分鐘需量表 CSV">
+            <strong>點擊選取或拖曳台電 15 分鐘 CSV</strong>
+            <span>支援 UTF-8 / Big5 編碼、非補零日期與 24:00:00 格式<br />檔案僅於本機瀏覽器內即時模擬，不會上傳至任何伺服器</span>
+          </div>
+          <div id="csvErrorAlert"></div>
+
+          <div class="csv-meta-box hidden" id="csvMetaBox">
+            <div class="csv-meta-head">
+              <strong id="csvFileName">—</strong>
+              <button type="button" class="btn" id="btnClearCsv" style="padding:2px 8px;font-size:11px;">清除重選</button>
+            </div>
+            <div class="csv-meta-grid" id="csvMetaGrid"></div>
+            <div id="csvMetaNote" style="margin-top:6px;color:var(--text-soft);line-height:1.45;"></div>
+          </div>
+
+          <div class="switch-row">
+            <div class="sw-text">
+              <strong>排除尖離峰起始重疊刻（24 刻）</strong>
+              <span>對齊帳單 6 小時尖峰計算（建議保持開啟）</span>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="excludeOverlapStart" checked />
+              <span class="slider-t"></span>
+            </label>
           </div>
         </div>
 
-        <!-- Representative Non-Summer Month -->
-        <div class="season-box nonsummer">
-          <div class="season-head">
-            <strong style="color:var(--primary);">非夏月代表月份（10–5 月）</strong>
-            <select id="nonsummerMonth" aria-label="非夏月代表月份">
-              <option value="10" selected>10 月（22 工作日）</option>
-              <option value="11">11 月（21 工作日）</option>
-              <option value="12">12 月（22 工作日）</option>
-              <option value="1">1 月（21 工作日）</option>
-              <option value="2">2 月（15 工作日・春節）</option>
-              <option value="3">3 月（22 工作日）</option>
-              <option value="4">4 月（22 工作日）</option>
-              <option value="5">5 月（20 工作日）</option>
-            </select>
-          </div>
-          <div class="card-sub" id="nonsummerPeriodHint" style="margin-bottom:7px;"></div>
-          <div class="grid-2">
-            <div class="field">
-              <label for="nonsummerPeakKwh" id="lblNonsummerPeak">非夏月尖峰總度數</label>
-              <div class="input-wrap has-unit"><input type="number" id="nonsummerPeakKwh" min="0" step="100" /><span class="unit-tag">度</span></div>
-            </div>
-            <div class="field">
-              <label for="nonsummerOffpeakKwh" id="lblNonsummerOff">非夏月離峰總度數</label>
-              <div class="input-wrap has-unit"><input type="number" id="nonsummerOffpeakKwh" min="0" step="100" /><span class="unit-tag">度</span></div>
-            </div>
-          </div>
-          <div class="field">
-            <label for="nonsummerMaxKw">非夏月最高需量</label>
-            <div class="input-wrap has-unit"><input type="number" id="nonsummerMaxKw" min="0" step="1" /><span class="unit-tag">kW</span></div>
-          </div>
-        </div>
-        <div id="twoMonthAlerts"></div>
-
-        <!-- Simplified BESS Cabinet & Cost Setup -->
+        <!-- Shared BESS Cabinet & Cost Setup -->
         <div class="section-label" style="margin-top:14px;">
           <span>儲能櫃設定</span>
           <span style="color:var(--accent);">系統自動推薦最佳 ROI</span>
@@ -172,7 +209,7 @@
           </select>
         </div>
 
-        <!-- Restored Manual Target Contract Capacity Adjustment -->
+        <!-- Manual Target Contract Capacity Adjustment -->
         <div class="cc-control-box">
           <div class="cc-control-head">
             <span>目標契約容量</span>
@@ -225,7 +262,7 @@
           </label>
         </div>
 
-        <!-- Collapsed Advanced Params (No JSON wording or buttons) -->
+        <!-- Collapsed Advanced Params -->
         <details class="accordion" id="advancedAccordion">
           <summary>進階參數設定（預設已帶入）</summary>
           <div class="acc-body">
@@ -268,231 +305,333 @@
 
     <!-- Right Column: Live ROI Dashboard -->
     <section class="results-column">
-      <div class="print-header">
-        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;">
-          <div>
-            <h2 style="margin:0;font-size:19px;color:#0c1f3d;" id="printSiteTitle">儲能投資效益評估摘要</h2>
-            <div style="font-size:11px;color:#475569;" id="printMetaLine">馳諾瓦科技 Zerova Technologies</div>
-          </div>
-          <div style="font-size:11px;color:#475569;text-align:right;" id="printDate"></div>
+      <!-- Empty state when CSV mode is selected but no file loaded -->
+      <div class="card hidden" id="csvEmptyBanner">
+        <div class="card-header">
+          <h2 class="card-title">尚未載入 15 分鐘需量表 CSV</h2>
+          <span class="badge badge-warn">等待匯入</span>
+        </div>
+        <div class="csv-empty-notice">
+          目前已切換至 <strong>「匯入 15 分鐘 CSV」</strong> 模式。請於左側選取或拖曳台電高壓用戶入口網站下載的 15 分鐘需量表 CSV 檔案；系統將於本機瀏覽器內即時完成全年逐點 SOC 模擬、契約容量尋優（800 → 100 kW）、夏／非夏月 24 小時削峰曲線、12 個月統計與超約明細。
+        </div>
+        <div class="card-sub">
+          支援欄位：<code>日期</code>、<code>時間</code>、<code>時段</code>、<code>需量(kW)</code>、<code>經常契約(kW)</code>（選填：<code>尖峰(kW)</code>、<code>半尖峰(kW)</code>、<code>離峰(kW)</code>、<code>太陽光電(kW)</code>）。若暫無 CSV 檔案，可點選左上切換回「手動代表月份」。
         </div>
       </div>
 
-      <!-- Status Banner -->
-      <div class="status-banner">
-        <div class="status-left">
-          <span class="site-heading" id="resSiteName">—</span>
-          <span class="badge badge-blue" id="resTariffBadge">—</span>
-          <span class="badge badge-green" id="resBestComboBadge">—</span>
-          <span class="badge badge-warn hidden" id="resPenaltyWarnBadge">預估仍有超約</span>
-        </div>
-        <div class="card-sub" id="resBasisSummary">—</div>
-      </div>
-
-      <!-- Top 4 KPIs -->
-      <div class="kpi-grid">
-        <div class="kpi-card navy">
-          <div class="kpi-label">推薦最佳儲能配置</div>
-          <div class="kpi-value" id="kpiConfig">—</div>
-          <div class="kpi-sub" id="kpiConfigSub">—</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label" id="kpiCcLabel">目標契約容量（800kW 起算）</div>
-          <div class="kpi-value primary" id="kpiCc">—</div>
-          <div class="kpi-sub" id="kpiCcSub">—</div>
-        </div>
-        <div class="kpi-card green">
-          <div class="kpi-label" id="kpiRevLabel">年度複合總效益</div>
-          <div class="kpi-value green" id="kpiRev">—</div>
-          <div class="kpi-sub" id="kpiRevSub">—</div>
-        </div>
-        <div class="kpi-card amber">
-          <div class="kpi-label">整體年化 ROI / 簡單回收期</div>
-          <div class="kpi-value" id="kpiRoi">—</div>
-          <div class="kpi-sub" id="kpiRoiSub">—</div>
-        </div>
-      </div>
-
-      <div id="bloatedCcAlert"></div>
-
-      <!-- Main Charts Row: 800kW Downward CC Optimization + Multi-Cabinet Optimization -->
-      <div class="charts-2">
-        <div class="card mb-0">
-          <div class="card-header">
-            <h2 class="card-title">契約容量尋優（800 → 100 kW）</h2>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span class="badge badge-blue" id="ccOptBadge">—</span>
-              <button type="button" class="btn hidden no-print" id="btnResetCc" style="padding:2px 7px;font-size:11px;">恢復最佳契約</button>
+      <div id="dashboardResults">
+        <div class="print-header">
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;">
+            <div>
+              <h2 style="margin:0;font-size:19px;color:#0c1f3d;" id="printSiteTitle">儲能投資效益評估摘要</h2>
+              <div style="font-size:11px;color:#475569;" id="printMetaLine">馳諾瓦科技 Zerova Technologies</div>
             </div>
+            <div style="font-size:11px;color:#475569;text-align:right;" id="printDate"></div>
           </div>
-          <div class="svg-box" id="chartCcSweep"></div>
-          <div class="card-sub mt-2" id="ccSweepNote">—</div>
         </div>
 
-        <div class="card mb-0">
+        <!-- Status Banner -->
+        <div class="status-banner">
+          <div class="status-left">
+            <span class="site-heading" id="resSiteName">—</span>
+            <span class="badge badge-blue" id="resTariffBadge">—</span>
+            <span class="badge badge-green" id="resBestComboBadge">—</span>
+            <span class="badge badge-blue" id="resSourceBadge">—</span>
+            <span class="badge badge-warn hidden" id="resPenaltyWarnBadge">預估仍有超約</span>
+          </div>
+          <div class="card-sub" id="resBasisSummary">—</div>
+        </div>
+
+        <!-- Top 4 KPIs -->
+        <div class="kpi-grid">
+          <div class="kpi-card navy">
+            <div class="kpi-label">推薦最佳儲能配置</div>
+            <div class="kpi-value" id="kpiConfig">—</div>
+            <div class="kpi-sub" id="kpiConfigSub">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" id="kpiCcLabel">目標契約容量（800kW 起算）</div>
+            <div class="kpi-value primary" id="kpiCc">—</div>
+            <div class="kpi-sub" id="kpiCcSub">—</div>
+          </div>
+          <div class="kpi-card green">
+            <div class="kpi-label" id="kpiRevLabel">年度複合總效益</div>
+            <div class="kpi-value green" id="kpiRev">—</div>
+            <div class="kpi-sub" id="kpiRevSub">—</div>
+          </div>
+          <div class="kpi-card amber">
+            <div class="kpi-label">整體年化 ROI / 簡單回收期</div>
+            <div class="kpi-value" id="kpiRoi">—</div>
+            <div class="kpi-sub" id="kpiRoiSub">—</div>
+          </div>
+        </div>
+
+        <div id="bloatedCcAlert"></div>
+
+        <!-- Main Charts Row: 800kW Downward CC Optimization + Multi-Cabinet Optimization -->
+        <div class="charts-2">
+          <div class="card mb-0">
+            <div class="card-header">
+              <h2 class="card-title">契約容量尋優（800 → 100 kW）</h2>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span class="badge badge-blue" id="ccOptBadge">—</span>
+                <button type="button" class="btn hidden no-print" id="btnResetCc" style="padding:2px 7px;font-size:11px;">恢復最佳契約</button>
+              </div>
+            </div>
+            <div class="svg-box" id="chartCcSweep"></div>
+            <div class="card-sub mt-2" id="ccSweepNote">—</div>
+          </div>
+
+          <div class="card mb-0">
+            <div class="card-header">
+              <h2 class="card-title green">多櫃數自動尋優（各取最佳契約）</h2>
+              <span class="card-sub">★ 為全域最佳 ROI 組合</span>
+            </div>
+            <div class="svg-box" id="chartSizing"></div>
+            <div class="card-sub mt-2">點擊下方表格列即可切換櫃數，左側契約曲線會同步重算。</div>
+          </div>
+        </div>
+
+        <!-- Cabinet Sizing Table -->
+        <div class="card">
           <div class="card-header">
-            <h2 class="card-title green">多櫃數自動尋優（各取最佳契約）</h2>
-            <span class="card-sub">★ 為全域最佳 ROI 組合</span>
+            <h2 class="card-title">儲能配置自動推薦對照表</h2>
+            <span class="card-sub" id="sizingSub">每組櫃數均已自 800 kW 往下計算出最佳契約容量</span>
           </div>
-          <div class="svg-box" id="chartSizing"></div>
-          <div class="card-sub mt-2">點擊下方表格列即可切換櫃數，左側契約曲線會同步重算。</div>
-        </div>
-      </div>
-
-      <!-- Cabinet Sizing Table -->
-      <div class="card">
-        <div class="card-header">
-          <h2 class="card-title">儲能配置自動推薦對照表</h2>
-          <span class="card-sub" id="sizingSub">每組櫃數均已自 800 kW 往下計算出最佳契約容量</span>
-        </div>
-        <div class="data-table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>配置規格（功率 / 容量）</th>
-                <th>最佳契約</th>
-                <th>尖峰移轉率</th>
-                <th>TOU 淨節費</th>
-                <th>淨 CC 節費</th>
-                <th>總建置 CAPEX</th>
-                <th>年度總效益</th>
-                <th>年化 ROI</th>
-                <th>回收期</th>
-                <th>判定</th>
-              </tr>
-            </thead>
-            <tbody id="sizingTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Contract Capacity Sweep Detail Table (800 -> 100 kW) -->
-      <div class="card">
-        <div class="card-header">
-          <h2 class="card-title">契約容量逐級試算明細（800 kW 起往下每 50 kW）</h2>
-          <span class="card-sub" id="ccTableMeta">—</span>
-        </div>
-        <div class="data-table-scroll">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>目標契約 (kW)</th>
-                <th>預估削峰後需量</th>
-                <th>基本費節省</th>
-                <th>預估超約罰款</th>
-                <th>淨 CC 節費</th>
-                <th>年度總效益</th>
-                <th>年化 ROI</th>
-                <th>狀態</th>
-              </tr>
-            </thead>
-            <tbody id="ccTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Revenue Breakdown + 10-Year Cashflow -->
-      <div class="charts-2">
-        <div class="card mb-0">
-          <div class="card-header">
-            <h2 class="card-title green">複合收益結構</h2>
-            <span class="badge badge-green" id="revTotalBadge">—</span>
-          </div>
-          <div class="svg-box" id="chartRevenue"></div>
-          <div class="card-sub mt-2" id="revFootnote">—</div>
-        </div>
-
-        <div class="card mb-0">
-          <div class="card-header">
-            <h2 class="card-title">10 年累計效益推估（含電池衰減）</h2>
-            <span class="card-sub" id="cfSub">—</span>
-          </div>
-          <div class="svg-box" id="chartCashflow"></div>
-          <div class="card-sub mt-2" id="cfFootnote">—</div>
-        </div>
-      </div>
-
-      <!-- Bill Before / After & ESCO Table -->
-      <div class="card">
-        <div class="card-header">
-          <h2 class="card-title">儲能前後電費對照與合作效益</h2>
-          <span class="card-sub" id="billHeaderMeta">—</span>
-        </div>
-        <div class="data-table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>收益 / 電費項目</th>
-                <th>儲能前（現況年化）</th>
-                <th>儲能後（試算方案）</th>
-                <th>年度差額（正為節省）</th>
-              </tr>
-            </thead>
-            <tbody id="billTableBody"></tbody>
-          </table>
-        </div>
-
-        <div class="data-table-wrap" style="margin-top:14px;">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>整體財務與 ESCO 分潤評估</th>
-                <th>金額（新台幣）</th>
-                <th>年化 ROI / 節費率</th>
-                <th>簡單回收期</th>
-              </tr>
-            </thead>
-            <tbody id="escoTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Sensitivity -->
-      <div class="card">
-        <div class="card-header">
-          <h2 class="card-title green">代表月份尖峰度數 ±15% 敏感度區間</h2>
-          <span class="card-sub">反映單一代表月份推估全年之波動風險</span>
-        </div>
-        <div class="sens-grid" id="sensitivityGrid"></div>
-        <div class="callout callout-blue" style="margin-top:12px;">
-          <div>
-            <strong>送審提醒：</strong>目前係以夏月與非夏月各一個代表月份估算全年效益，且無法偵測 15 分鐘尖峰尾段瞬時尖突。正式向台電申請變更契約容量或簽署 ESCO 合約前，建議補齊近一年 15 分鐘需量資料覆核。
-          </div>
-        </div>
-      </div>
-
-      <!-- Tariff Reference -->
-      <details class="accordion">
-        <summary>檢視四組台電電價表與計算說明</summary>
-        <div class="acc-body">
           <div class="data-table-wrap">
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>電價類別</th>
-                  <th>夏月尖峰 / 半尖峰</th>
-                  <th>夏月離峰</th>
-                  <th>非夏月尖峰/半尖峰</th>
-                  <th>非夏月離峰</th>
-                  <th>基本費 (夏 / 非夏)</th>
+                  <th>配置規格（功率 / 容量）</th>
+                  <th>最佳契約</th>
+                  <th>尖峰移轉率</th>
+                  <th>TOU 淨節費</th>
+                  <th>淨 CC 節費</th>
+                  <th>總建置 CAPEX</th>
+                  <th>年度總效益</th>
+                  <th>年化 ROI</th>
+                  <th>回收期</th>
+                  <th>判定</th>
                 </tr>
               </thead>
-              <tbody id="tariffRefBody"></tbody>
+              <tbody id="sizingTableBody"></tbody>
             </table>
           </div>
-          <div style="font-size:11.5px;color:var(--text-soft);margin-top:10px;line-height:1.6;">
-            <strong>• 費率來源說明：</strong>電動車電價依台電表定及高壓 95 折計收；高壓二段式與高壓三段式為參考預設值（含 5% 營業稅），實際計費請依最新台電公告電價表核對。<br />
-            <strong>• 獨立維護架構：</strong>計算公式與電價參數均獨立於外部程式檔與設定檔，<code>index.html</code> 不包含任何計算公式。<br />
-            <strong>• 契約容量規則：</strong>依台電高壓用戶實務門檻，最佳化一律自 <strong>800 kW</strong> 往下每 50 kW 掃描至 100 kW（計入超約 10% 內 2 倍、逾 10% 為 3 倍基本費罰款公式），並可透過左側滑桿或明細表手動調整。
+        </div>
+
+        <!-- Contract Capacity Sweep Detail Table -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">契約容量逐級試算明細（800 kW 起往下每 50 kW）</h2>
+            <span class="card-sub" id="ccTableMeta">—</span>
+          </div>
+          <div class="data-table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>目標契約 (kW)</th>
+                  <th>削峰後最高需量</th>
+                  <th>基本費節省</th>
+                  <th>預估超約罰款</th>
+                  <th>淨 CC 節費</th>
+                  <th>年度總效益</th>
+                  <th>年化 ROI</th>
+                  <th>狀態</th>
+                </tr>
+              </thead>
+              <tbody id="ccTableBody"></tbody>
+            </table>
           </div>
         </div>
-      </details>
+
+        <!-- Revenue Breakdown + 10-Year Cashflow -->
+        <div class="charts-2">
+          <div class="card mb-0">
+            <div class="card-header">
+              <h2 class="card-title green">複合收益結構</h2>
+              <span class="badge badge-green" id="revTotalBadge">—</span>
+            </div>
+            <div class="svg-box" id="chartRevenue"></div>
+            <div class="card-sub mt-2" id="revFootnote">—</div>
+          </div>
+
+          <div class="card mb-0">
+            <div class="card-header">
+              <h2 class="card-title">10 年累計效益推估（含電池衰減）</h2>
+              <span class="card-sub" id="cfSub">—</span>
+            </div>
+            <div class="svg-box" id="chartCashflow"></div>
+            <div class="card-sub mt-2" id="cfFootnote">—</div>
+          </div>
+        </div>
+
+        <!-- Bill Before / After & ESCO Table -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">儲能前後電費對照與合作效益</h2>
+            <span class="card-sub" id="billHeaderMeta">—</span>
+          </div>
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>收益 / 電費項目</th>
+                  <th>儲能前（基準）</th>
+                  <th>儲能後（試算方案）</th>
+                  <th>年度差額（正為節省）</th>
+                </tr>
+              </thead>
+              <tbody id="billTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="data-table-wrap" style="margin-top:14px;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>整體財務與 ESCO 分潤評估</th>
+                  <th>金額（新台幣）</th>
+                  <th>年化 ROI / 節費率</th>
+                  <th>簡單回收期</th>
+                </tr>
+              </thead>
+              <tbody id="escoTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- MANUAL MODE ONLY: Sensitivity -->
+        <div id="manualOnlySection">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title green">代表月份尖峰度數 ±15% 敏感度區間</h2>
+              <span class="card-sub">反映單一代表月份推估全年之波動風險</span>
+            </div>
+            <div class="sens-grid" id="sensitivityGrid"></div>
+            <div class="callout callout-blue" style="margin-top:12px;">
+              <div>
+                <strong>送審提醒：</strong>目前係以夏月與非夏月各一個代表月份估算全年效益，無法偵測 15 分鐘尖峰尾段瞬時尖突。正式向台電申請變更契約容量前，建議切換至「匯入 15 分鐘 CSV」模式完成逐點覆核。
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CSV MODE ONLY: 24h Profiles + 12-Month Stats + Over-Contract / Top POI Events -->
+        <div id="csvOnlySection" class="hidden">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">夏月／非夏月平日 24 小時儲能削峰模擬曲線</h2>
+              <div class="legend-inline">
+                <span class="lg-item"><i class="dash" style="color:#059669;"></i>目標契約</span>
+                <span class="lg-item"><i class="dash" style="color:#0052cc;"></i>原用電需量</span>
+                <span class="lg-item"><i style="background:#dc2626;"></i>儲能充(+)/放(-)</span>
+                <span class="lg-item"><i style="background:#d97706;"></i>POI 實際需量</span>
+              </div>
+            </div>
+            <div class="charts-2" style="margin-bottom:0;">
+              <div class="profile-card-inner">
+                <div class="profile-title-row">
+                  <span>夏月平日・6–9 月</span>
+                  <span class="card-sub" style="color:var(--danger);">尖峰 16:00–22:00</span>
+                </div>
+                <div class="svg-box" id="chartSummerProfile"></div>
+                <div class="card-sub mt-2" id="summerProfileNote">—</div>
+              </div>
+              <div class="profile-card-inner">
+                <div class="profile-title-row">
+                  <span>非夏月平日・10–5 月</span>
+                  <span class="card-sub" style="color:var(--danger);">尖峰 15:00–21:00</span>
+                </div>
+                <div class="svg-box" id="chartNonsummerProfile"></div>
+                <div class="card-sub mt-2" id="nonsummerProfileNote">—</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">12 個月實測用電與儲能削峰統計表</h2>
+              <span class="card-sub" id="monthlyStatsMeta">—</span>
+            </div>
+            <div class="data-table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>月份</th>
+                    <th>天 / 工作日</th>
+                    <th>總用電 (kWh)</th>
+                    <th>尖峰(含半) kWh</th>
+                    <th>離峰 kWh</th>
+                    <th>尖峰佔比</th>
+                    <th>原最高需量</th>
+                    <th>削峰後最高</th>
+                    <th>月超約罰款</th>
+                  </tr>
+                </thead>
+                <tbody id="csvMonthlyTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title green" id="csvEventsTitle">全年削峰後超約明細與最高需量紀錄</h2>
+              <span class="badge badge-blue" id="csvEventsBadge">—</span>
+            </div>
+            <div class="data-table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>發生日期</th>
+                    <th>時段</th>
+                    <th>計費類型</th>
+                    <th>原需量 (kW)</th>
+                    <th>儲能出力 (kW)</th>
+                    <th>POI 需量 (kW)</th>
+                    <th>超約幅度</th>
+                    <th>當時 SOC</th>
+                  </tr>
+                </thead>
+                <tbody id="csvEventsTableBody"></tbody>
+              </table>
+            </div>
+            <div class="card-sub mt-2" id="csvEventsNote">—</div>
+          </div>
+        </div>
+
+        <!-- Tariff Reference -->
+        <details class="accordion">
+          <summary>檢視四組台電電價表與計算說明</summary>
+          <div class="acc-body">
+            <div class="data-table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>電價類別</th>
+                    <th>夏月尖峰 / 半尖峰</th>
+                    <th>夏月離峰</th>
+                    <th>非夏月尖峰/半尖峰</th>
+                    <th>非夏月離峰</th>
+                    <th>基本費 (夏 / 非夏)</th>
+                  </tr>
+                </thead>
+                <tbody id="tariffRefBody"></tbody>
+              </table>
+            </div>
+            <div style="font-size:11.5px;color:var(--text-soft);margin-top:10px;line-height:1.6;">
+              <strong>• 費率來源說明：</strong>電動車電價依台電表定及高壓 95 折計收；高壓二段式與高壓三段式為參考預設值（含 5% 營業稅），實際計費請依最新台電公告電價表核對。<br />
+              <strong>• 獨立維護架構：</strong>計算公式、15 分鐘模擬器與電價參數均獨立於外部程式檔與設定檔，<code>index.html</code> 不包含任何計算公式。<br />
+              <strong>• 契約容量規則：</strong>依台電高壓用戶實務門檻，最佳化一律自 <strong>800 kW</strong> 往下每 50 kW 掃描至 100 kW（計入超約 10% 內 2 倍、逾 10% 為 3 倍基本費罰款公式），並可透過左側滑桿或明細表手動調整。
+            </div>
+          </div>
+        </details>
+      </div>
     </section>
   </main>
 
   <footer class="footer-note">
     <span>© 2026 馳諾瓦科技 Zerova Technologies｜表後儲能 ROI 通用評估工具</span>
-    <span>本試算結果屬初估參考，最終投資條件、併網審查與契約調整以正式合約及 15 分鐘需量覆核為準。</span>
+    <span>本試算結果屬初估參考，最終投資條件、併網審查與契約調整以正式合約及電力主管機關審查為準。</span>
   </footer>
 
   <div class="toast" id="toast"></div>

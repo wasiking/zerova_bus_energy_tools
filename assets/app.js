@@ -1,13 +1,17 @@
 /**
- * ZEROVA BESS ROI Calculator — Frontend UI Controller (Static Edition v3)
+ * ZEROVA BESS ROI Calculator — Frontend UI Controller (Static Edition v4)
  * ------------------------------------------------------------------------
- * 計算公式已完全抽離至 assets/calc-engine.js；
- * 電價、範本與預設參數獨立維護於外部設定檔；
+ * 計算公式與 15 分鐘需量逐點 SOC 模擬皆已獨立於 assets/calc-engine.js；
  * index.html 僅含乾淨頁面結構與欄位 ID，不包含計算公式。
+ * 支援「手動代表月份」與「匯入 15 分鐘 CSV」雙模式互斥切換，擇其一顯示。
  */
 
 (function () {
   const state = {
+    sourceMode: 'manual', // 'manual' | 'csv'
+    parsedCsv: null,
+    csvEncoding: '',
+    costMode: 'per_kwh',
     tariffs: null,
     templates: null,
     baseParams: null,
@@ -44,7 +48,7 @@
     el.textContent = msg;
     el.classList.add('show');
     clearTimeout(el._t);
-    el._t = setTimeout(() => el.classList.remove('show'), 2600);
+    el._t = setTimeout(() => el.classList.remove('show'), 2800);
   }
 
   async function loadConfigData(url) {
@@ -99,13 +103,61 @@
     }
 
     $('appBrandTitle').textContent = `${state.baseParams.brandName || 'ZEROVA'} ${state.baseParams.toolTitle || '儲能投資效益與 ROI 評估工具'}`;
-    $('appBrandSubtitle').textContent = state.baseParams.toolSubtitle || '通用版表後儲能 ROI 試算｜800kW 起自動契約容量尋優';
+    $('appBrandSubtitle').textContent = state.baseParams.toolSubtitle || '通用版表後儲能 ROI 試算｜支援代表月份與 15 分鐘需量表分析';
 
     fillParamInputs(state.baseParams);
     applyTemplate('ev_fleet_demo');
     syncTariffLabels();
+    setSourceMode('manual', false);
     bindEvents();
     triggerCalc();
+  }
+
+  // =========================================================
+  // Source Mode Switch (Mutually Exclusive Display)
+  // =========================================================
+  function setSourceMode(mode, recalc = true) {
+    state.sourceMode = mode === 'csv' ? 'csv' : 'manual';
+    const isCsv = state.sourceMode === 'csv';
+
+    $('tabSrcManual').classList.toggle('active', !isCsv);
+    $('tabSrcManual').setAttribute('aria-selected', String(!isCsv));
+    $('tabSrcCsv').classList.toggle('active', isCsv);
+    $('tabSrcCsv').setAttribute('aria-selected', String(isCsv));
+
+    // Left input sections (strictly one visible)
+    $('manualInputSection').classList.toggle('hidden', isCsv);
+    $('csvInputSection').classList.toggle('hidden', !isCsv);
+
+    // Topbar preset selector only applies to manual mode
+    $('presetSelect').classList.toggle('hidden', isCsv);
+    $('presetDivider').classList.toggle('hidden', isCsv);
+
+    // Mode badge
+    const badge = $('inputModeBadge');
+    if (isCsv) {
+      badge.textContent = state.parsedCsv ? '15 分鐘實測模擬' : '待匯入 CSV';
+      badge.className = state.parsedCsv ? 'badge badge-green' : 'badge badge-warn';
+    } else {
+      badge.textContent = '代表月份初估';
+      badge.className = 'badge badge-blue';
+    }
+
+    // Right dashboard sections (strictly one visible)
+    if (isCsv && !state.parsedCsv) {
+      $('csvEmptyBanner').classList.remove('hidden');
+      $('dashboardResults').classList.add('hidden');
+    } else {
+      $('csvEmptyBanner').classList.add('hidden');
+      $('dashboardResults').classList.remove('hidden');
+      $('manualOnlySection').classList.toggle('hidden', isCsv);
+      $('csvOnlySection').classList.toggle('hidden', !isCsv);
+    }
+
+    if (recalc) {
+      state.manualContractKw = null;
+      scheduleCalc();
+    }
   }
 
   function setCostMode(mode, trigger = false) {
@@ -205,32 +257,11 @@
       hasDlb: $('hasDlb').checked,
       includeAdr: $('includeAdr').checked,
       includeReserve: $('includeReserve').checked,
+      excludeOverlapStart: $('excludeOverlapStart').checked,
       cabinetSelect: $('cabinetSelect').value || 'auto',
       manualContractKw: state.manualContractKw,
       overrideConfig: readAllCfgInputs()
     };
-  }
-
-  function applyInputObject(p) {
-    if (!p) return;
-    $('siteName').value = p.siteName ?? '';
-    $('tariffType').value = state.tariffs.tariffs[p.tariffType] ? p.tariffType : 'EV_HV_2TIER';
-    $('currentContractKw').value = p.currentContractKw ?? 1000;
-    $('summerMonth').value = p.summerMonth ?? 7;
-    $('summerPeakKwh').value = p.summerPeakKwh ?? 0;
-    $('summerSemiKwh').value = p.summerSemiKwh ?? 0;
-    $('summerOffpeakKwh').value = p.summerOffpeakKwh ?? 0;
-    $('summerMaxKw').value = p.summerMaxKw ?? 0;
-    $('nonsummerMonth').value = p.nonsummerMonth ?? 10;
-    $('nonsummerPeakKwh').value = p.nonsummerPeakKwh ?? 0;
-    $('nonsummerOffpeakKwh').value = p.nonsummerOffpeakKwh ?? 0;
-    $('nonsummerMaxKw').value = p.nonsummerMaxKw ?? 0;
-    $('hasDlb').checked = p.hasDlb !== undefined ? Boolean(p.hasDlb) : true;
-    $('includeAdr').checked = p.includeAdr !== undefined ? Boolean(p.includeAdr) : true;
-    $('includeReserve').checked = p.includeReserve !== undefined ? Boolean(p.includeReserve) : true;
-    $('cabinetSelect').value = p.cabinetSelect || 'auto';
-    state.manualContractKw = p.manualContractKw ?? null;
-    syncTariffLabels();
   }
 
   function applyTemplate(key) {
@@ -238,7 +269,23 @@
     if (!t) return;
     $('presetSelect').value = key;
     state.manualContractKw = null;
-    applyInputObject({ ...t, cabinetSelect: 'auto' });
+    $('siteName').value = t.siteName ?? '';
+    $('tariffType').value = state.tariffs.tariffs[t.tariffType] ? t.tariffType : 'EV_HV_2TIER';
+    $('currentContractKw').value = t.currentContractKw ?? 1000;
+    $('summerMonth').value = t.summerMonth ?? 7;
+    $('summerPeakKwh').value = t.summerPeakKwh ?? 0;
+    $('summerSemiKwh').value = t.summerSemiKwh ?? 0;
+    $('summerOffpeakKwh').value = t.summerOffpeakKwh ?? 0;
+    $('summerMaxKw').value = t.summerMaxKw ?? 0;
+    $('nonsummerMonth').value = t.nonsummerMonth ?? 10;
+    $('nonsummerPeakKwh').value = t.nonsummerPeakKwh ?? 0;
+    $('nonsummerOffpeakKwh').value = t.nonsummerOffpeakKwh ?? 0;
+    $('nonsummerMaxKw').value = t.nonsummerMaxKw ?? 0;
+    $('hasDlb').checked = t.hasDlb !== undefined ? Boolean(t.hasDlb) : true;
+    $('includeAdr').checked = t.includeAdr !== undefined ? Boolean(t.includeAdr) : true;
+    $('includeReserve').checked = t.includeReserve !== undefined ? Boolean(t.includeReserve) : true;
+    $('cabinetSelect').value = 'auto';
+    syncTariffLabels();
   }
 
   function populateCabinetSelect(meta) {
@@ -285,11 +332,95 @@
   }
 
   // =========================================================
+  // CSV Upload & Parsing
+  // =========================================================
+  function handleCsvFile(file) {
+    if (!file) return;
+    $('csvErrorAlert').innerHTML = '';
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const { text, encoding } = window.ZerovaCalc.decodeCsvBuffer(reader.result);
+        const parsed = window.ZerovaCalc.parseDemandCsv(text, file.name);
+        state.parsedCsv = parsed;
+        state.csvEncoding = encoding;
+        state.manualContractKw = null;
+        $('cabinetSelect').value = 'auto';
+
+        // Auto-populate current contract capacity from CSV if available
+        if (parsed.contractFromCsv > 0) {
+          $('currentContractKw').value = parsed.contractFromCsv;
+        }
+        // Auto-switch tariff hint only if semi-peak data exists and user still on EV tariff
+        if (parsed.hasSemiData && $('tariffType').value === 'EV_HV_2TIER') {
+          $('tariffType').value = 'HV_3TIER';
+          $('hasDlb').checked = false;
+          syncTariffLabels();
+        }
+        // If user hasn't entered a custom siteName yet (or left demo name), leave blank or clear demo tag
+        if (!$('siteName').value.trim() || $('siteName').value.startsWith('示範')) {
+          const cleanName = file.name.replace(/\.csv$/i, '');
+          $('siteName').value = cleanName;
+        }
+
+        renderCsvMetaBox(parsed, encoding);
+        setSourceMode('csv', false);
+        triggerCalc();
+        toast(`已成功匯入 ${fmtNum(parsed.rowCount)} 筆 15 分鐘需量資料（${encoding}）`);
+      } catch (err) {
+        $('csvErrorAlert').innerHTML = `<div class="callout callout-red"><div>${escapeHtml(err.message || 'CSV 解析失敗，請檢查檔案格式。')}</div></div>`;
+        toast('CSV 解析失敗');
+      }
+    };
+    reader.onerror = () => {
+      $('csvErrorAlert').innerHTML = '<div class="callout callout-red"><div>讀取檔案時發生錯誤，請重新選取。</div></div>';
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function renderCsvMetaBox(csv, encoding) {
+    $('csvMetaBox').classList.remove('hidden');
+    $('csvFileName').textContent = csv.fileName;
+    $('csvMetaGrid').innerHTML = `
+      <span>資料期間：<b>${escapeHtml(csv.minDate)}–${escapeHtml(csv.maxDate)}</b></span>
+      <span>有效筆數：<b>${fmtNum(csv.rowCount)} 筆（${csv.totalDays} 天）</b></span>
+      <span>工作日數：<b>${csv.totalWorkdays} 日（夏 ${csv.summerWorkdays} / 非夏 ${csv.nsWorkdays}）</b></span>
+      <span>原契約 / 編碼：<b>${csv.contractFromCsv > 0 ? fmtNum(csv.contractFromCsv) + ' kW' : '未提供'} / ${encoding}</b></span>
+      <span>原始最高：<b>${fmtNum(Math.round(csv.maxLoad))} kW</b></span>
+      <span>平均 / 最低：<b>${fmtNum(csv.meanLoad, 1)} / ${fmtNum(Math.round(csv.minLoad))} kW</b></span>
+    `;
+    const notes = [];
+    if (csv.overlapCount > 0) {
+      notes.push(`偵測到 <b>${fmtNum(csv.overlapCount)}</b> 筆尖離峰邊界重疊刻，預設排除起始刻（24 刻＝6 小時）。`);
+    }
+    if (csv.solarNonZeroCount > 0) {
+      notes.push(`含太陽光電欄位（最大 ${fmtNum(Math.round(csv.solarMaxKw))} kW，合計 ${fmtNum(Math.round(csv.solarTotalKwh))} kWh）。`);
+    } else {
+      notes.push('太陽光電欄位目前無發電紀錄（未併入此電表或全空）。');
+    }
+    if (csv.totalDays < 350) {
+      notes.push(`<span class="text-warn">注意：資料未滿 365 天（目前 ${csv.totalDays} 天），電費與罰款依實測期間直接統計。</span>`);
+    }
+    $('csvMetaNote').innerHTML = notes.join('<br />');
+  }
+
+  function clearCsv() {
+    state.parsedCsv = null;
+    state.csvEncoding = '';
+    state.manualContractKw = null;
+    $('csvFileInput').value = '';
+    $('csvMetaBox').classList.add('hidden');
+    $('csvErrorAlert').innerHTML = '';
+    setSourceMode('csv', false);
+    toast('已清除 CSV 檔案');
+  }
+
+  // =========================================================
   // Calculation Trigger
   // =========================================================
   function scheduleCalc() {
     clearTimeout(state.calcTimer);
-    state.calcTimer = setTimeout(() => triggerCalc(), 16);
+    state.calcTimer = setTimeout(() => triggerCalc(), state.sourceMode === 'csv' ? 60 : 16);
   }
 
   function triggerCalc() {
@@ -297,17 +428,38 @@
     const input = collectInput();
     $('clientShareLabel').textContent = $('cfgClientShare').value + '%';
 
-    const result = window.ZerovaCalc.calculate(input, state.baseParams, state.tariffs);
-    if (seq !== state.calcSeq) return;
-    state.lastResult = result;
-    renderDashboard(result, input);
+    if (state.sourceMode === 'csv') {
+      if (!state.parsedCsv) {
+        $('csvEmptyBanner').classList.remove('hidden');
+        $('dashboardResults').classList.add('hidden');
+        return;
+      }
+      const result = window.ZerovaCalc.calculateFromCsv(state.parsedCsv, input, state.baseParams, state.tariffs);
+      if (seq !== state.calcSeq) return;
+      state.lastResult = result;
+      $('csvEmptyBanner').classList.add('hidden');
+      $('dashboardResults').classList.remove('hidden');
+      $('manualOnlySection').classList.add('hidden');
+      $('csvOnlySection').classList.remove('hidden');
+      renderDashboard(result, input);
+    } else {
+      const result = window.ZerovaCalc.calculate(input, state.baseParams, state.tariffs);
+      if (seq !== state.calcSeq) return;
+      state.lastResult = result;
+      $('csvEmptyBanner').classList.add('hidden');
+      $('dashboardResults').classList.remove('hidden');
+      $('manualOnlySection').classList.remove('hidden');
+      $('csvOnlySection').classList.add('hidden');
+      renderDashboard(result, input);
+    }
   }
 
   // =========================================================
-  // Render Dashboard
+  // Render Dashboard (Shared + Mode-Specific)
   // =========================================================
   function renderDashboard(res, userInput) {
-    const { meta, config: cfg, tariff, demand, bestCabinetN, bestCombo, selected: sel, cabinetRows, ccSweep, sensitivity, cashflow } = res;
+    const { meta, config: cfg, tariff, demand, bestCabinetN, bestCombo, selected: sel, cabinetRows, ccSweep, cashflow } = res;
+    const isCsv = res.sourceMode === 'csv';
     const sharePct = Math.round(meta.clientShare * 100);
     const siteLabel = userInput.siteName || '未命名評估案場';
     const toolTitle = state.baseParams.toolTitle || '儲能投資效益與 ROI 評估工具';
@@ -325,25 +477,32 @@
       $('capexFormulaPreview').textContent = `總建置成本 = 櫃數 × ${fmtNum(cfg.buildCostPerCabWan, 1)} 萬/櫃${epcWan > 0 ? ` ＋ 固定機電 ${fmtNum(epcWan)} 萬` : ''}`;
     }
 
-    // Input alerts
-    $('twoMonthAlerts').innerHTML = demand.alerts.map(a => {
-      const cls = a.type === 'danger' ? 'callout-red' : 'callout-warn';
-      return `<div class="callout ${cls}"><div>${escapeHtml(a.text)}</div></div>`;
-    }).join('');
-
     // Print & page title
     document.title = `${siteLabel}｜${toolTitle}`;
     $('printSiteTitle').textContent = `${siteLabel}｜儲能投資效益評估報告`;
     $('printDate').textContent = `產出日期：${new Date().toLocaleDateString('zh-TW')}`;
-    $('printMetaLine').textContent = `馳諾瓦科技 Zerova Technologies｜${tariff.label}`;
+    $('printMetaLine').textContent = `馳諾瓦科技 Zerova Technologies｜${tariff.label}｜${isCsv ? '15 分鐘需量實測模擬' : '代表月份初估'}`;
 
     // Status Banner
     $('resSiteName').textContent = siteLabel;
     $('resTariffBadge').textContent = tariff.label;
     $('resBestComboBadge').textContent = `最佳組合：${bestCombo.n} 櫃 + 契約 ${fmtNum(bestCombo.cc)} kW`;
+    $('resSourceBadge').textContent = isCsv ? `實測 CSV（${fmtNum(res.csvInfo.rowCount)} 筆）` : `代表月份（夏 ${demand.sM} / 非夏 ${demand.nsM} 月）`;
+    $('resSourceBadge').className = isCsv ? 'badge badge-green' : 'badge badge-blue';
     $('resPenaltyWarnBadge').classList.toggle('hidden', sel.penaltyYr <= 0.01);
-    $('resBasisSummary').textContent =
-      `代表月：夏 ${demand.sM} 月 / 非夏 ${demand.nsM} 月｜年化用電 ${(demand.totKwh / 10000).toFixed(1)} 萬度｜尖峰${tariff.tiers === 3 ? '含半尖峰' : ''}佔比 ${demand.peakPct.toFixed(1)}%｜基準年電費 ${fmtWan(demand.baseTotal)}`;
+
+    if (isCsv) {
+      const ci = res.csvInfo;
+      $('resBasisSummary').textContent =
+        `期間 ${ci.minDate}–${ci.maxDate}（${ci.totalDays} 天）｜總用電 ${(demand.totKwh / 10000).toFixed(1)} 萬度｜尖峰佔比 ${demand.peakPct.toFixed(1)}%｜日尖峰 CV=${ci.pkCv.toFixed(2)}｜基準電費 ${fmtWan(demand.baseTotal)}`;
+    } else {
+      $('twoMonthAlerts').innerHTML = demand.alerts.map(a => {
+        const cls = a.type === 'danger' ? 'callout-red' : 'callout-warn';
+        return `<div class="callout ${cls}"><div>${escapeHtml(a.text)}</div></div>`;
+      }).join('');
+      $('resBasisSummary').textContent =
+        `代表月：夏 ${demand.sM} 月 / 非夏 ${demand.nsM} 月｜年化用電 ${(demand.totKwh / 10000).toFixed(1)} 萬度｜尖峰${tariff.tiers === 3 ? '含半尖峰' : ''}佔比 ${demand.peakPct.toFixed(1)}%｜基準年電費 ${fmtWan(demand.baseTotal)}`;
+    }
 
     // KPI Cards
     const isAutoCab = ($('cabinetSelect').value || 'auto') === 'auto';
@@ -352,9 +511,15 @@
 
     $('kpiCcLabel').textContent = meta.isManualCc ? '目標契約容量（手動調整）' : '推薦契約容量（800kW 起算）';
     $('kpiCc').textContent = `${fmtNum(sel.cc)} kW`;
-    $('kpiCcSub').textContent = sel.penaltyYr > 0.01
-      ? `由 ${fmtNum(demand.currentCc)} kW 調降｜預估超約 ${fmtNum(Math.round(sel.maxOverKw))} kW`
-      : `由 ${fmtNum(demand.currentCc)} kW 調降｜預估零超約`;
+    let ccSubText = `由 ${fmtNum(demand.currentCc)} kW 調降｜預估零超約`;
+    if (sel.dlbSuppressed) {
+      ccSubText = `由 ${fmtNum(demand.currentCc)} kW 調降｜DLB 免罰（原 ${sel.rawOverCount} 筆）`;
+    } else if (sel.penaltyYr > 0.01) {
+      ccSubText = isCsv
+        ? `由 ${fmtNum(demand.currentCc)} kW 調降｜超約 ${sel.overCount} 筆（max ${fmtNum(Math.round(sel.maxPoiKw))} kW）`
+        : `由 ${fmtNum(demand.currentCc)} kW 調降｜預估超約 ${fmtNum(Math.round(sel.maxOverKw))} kW`;
+    }
+    $('kpiCcSub').textContent = ccSubText;
 
     $('kpiRevLabel').textContent = revLbls.kpi;
     $('kpiRev').textContent = fmtWan(sel.totalRev);
@@ -371,7 +536,7 @@
     // Bloated existing contract callout
     const bloatBox = $('bloatedCcAlert');
     if (demand.isBloatedContract && demand.passiveCcSav > 10000) {
-      bloatBox.innerHTML = `<div class="callout callout-blue" style="margin-top:0;margin-bottom:16px;"><div><strong>契約結構提醒：</strong>現行契約 ${fmtNum(demand.currentCc)} kW 明顯高於代表月份最高需量 ${fmtNum(Math.round(demand.maxKw))} kW；建議降載節費中，約 <strong>${fmtWan(demand.passiveCcSav)}/年</strong> 係來自調整既有過高契約至 800 kW（或原峰值級距），其餘為儲能削峰效益。</div></div>`;
+      bloatBox.innerHTML = `<div class="callout callout-blue" style="margin-top:0;margin-bottom:16px;"><div><strong>契約結構提醒：</strong>現行契約 ${fmtNum(demand.currentCc)} kW 明顯高於場站最高需量 ${fmtNum(Math.round(demand.maxKw))} kW；建議降載節費中，約 <strong>${fmtWan(demand.passiveCcSav)}/年</strong> 係來自調整既有過高契約至 800 kW（或原峰值級距），其餘為儲能削峰效益。</div></div>`;
     } else if (meta.belowHvWarning) {
       bloatBox.innerHTML = `<div class="callout callout-warn" style="margin-top:0;margin-bottom:16px;"><div><strong>高壓門檻提醒：</strong>目前輸入現行契約 ${fmtNum(demand.currentCc)} kW 低於台電高壓供電常見下限 100 kW，已直接以現行契約評估。</div></div>`;
     } else {
@@ -383,17 +548,19 @@
       ? `手動鎖定 ${fmtNum(sel.cc)} kW`
       : `最佳契約 ${fmtNum(demand.optimalCcForSelN)} kW`;
     $('btnResetCc').classList.toggle('hidden', !meta.isManualCc);
-    $('ccSweepNote').textContent =
-      `針對目前 ${sel.n} 櫃（${fmtNum(sel.pNom)} kW），預估削峰後夏月 ${fmtNum(Math.round(sel.sShaved))} kW / 非夏月 ${fmtNum(Math.round(sel.nsShaved))} kW（最低離峰補電需求約 ${fmtNum(Math.round(sel.chgFloor))} kW）。`;
+    $('ccSweepNote').textContent = isCsv
+      ? `15 分鐘逐點模擬（${sel.n} 櫃 ${fmtNum(sel.pNom)} kW）：削峰後最高 POI ${fmtNum(Math.round(sel.maxPoiKw))} kW（夏 ${fmtNum(Math.round(sel.sShaved))} / 非夏 ${fmtNum(Math.round(sel.nsShaved))} kW）${sel.dlbSuppressed ? `；DLB 安全下限約 ${fmtNum(Math.round(sel.dlbMinCc))} kW。` : `；最低離峰補電約 ${fmtNum(Math.round(sel.chgFloor))} kW。`}`
+      : `代表月份推估（${sel.n} 櫃 ${fmtNum(sel.pNom)} kW）：預估削峰後夏月 ${fmtNum(Math.round(sel.sShaved))} kW / 非夏月 ${fmtNum(Math.round(sel.nsShaved))} kW（最低離峰補電需求約 ${fmtNum(Math.round(sel.chgFloor))} kW）。`;
 
     // Sizing Table
-    $('sizingSub').textContent = `每組櫃數均已自 ${fmtNum(meta.ccStart)} kW 往下掃描至 100 kW，選出最佳契約容量（點擊列切換）`;
+    $('sizingSub').textContent = `每組櫃數均已自 ${fmtNum(meta.ccStart)} kW 往下掃描至 ${fmtNum(meta.ccMin)} kW，選出最佳契約容量（點擊列切換）`;
     $('sizingTableBody').innerHTML = cabinetRows.map(r => {
       const isBest = r.n === bestCabinetN;
       const isSel = r.n === sel.n;
       let tag = '評估中';
       if (isBest) tag = '<span class="badge badge-green">★ 最佳 ROI</span>';
       else if (r.transferPct > 97) tag = '<span class="badge badge-warn">邊際遞減</span>';
+      else if (r.dlbSuppressed) tag = '<span class="badge badge-blue">DLB 零超約</span>';
       else if (r.penaltyYr > 0.01) tag = '<span class="badge badge-warn">仍有超約</span>';
       return `<tr class="row-clickable ${isSel ? 'row-selected' : (isBest ? 'row-highlight' : '')}" data-cab="${r.n}">
         <td>${r.n} 櫃（${fmtNum(r.pNom)} kW / ${fmtNum(r.eNom)} kWh）</td>
@@ -415,15 +582,20 @@
       const isOpt = o.cc === demand.optimalCcForSelN;
       const isSel = o.cc === sel.cc;
       const penFlag = o.penaltyYr > 0.01;
-      let status = '<span class="badge badge-blue">零超約</span>';
+      let penCell = '$0';
+      if (o.dlbSuppressed) penCell = `<span class="text-blue">DLB 免罰 (原 ${fmtWan(o.penaltyRawYr)})</span>`;
+      else if (penFlag) penCell = `<span class="text-red">-${fmtWan(o.penaltyYr)}</span>`;
+
+      let status = o.dlbSuppressed ? '<span class="badge badge-blue">DLB 零超約</span>' : '<span class="badge badge-blue">零超約</span>';
       if (isOpt && !penFlag) status = '<span class="badge badge-green">★ 最佳契約</span>';
       else if (isOpt && penFlag) status = '<span class="badge badge-warn">★ 最佳(含超約)</span>';
       else if (penFlag) status = `<span class="badge badge-red">超約 ${fmtNum(Math.round(o.maxOverKw))}kW</span>`;
+
       return `<tr class="row-clickable ${isSel ? 'row-selected' : (isOpt ? 'row-highlight' : '')}" data-cc="${o.cc}">
         <td>${fmtNum(o.cc)} kW</td>
         <td>夏 ${fmtNum(Math.round(o.sShaved))} / 非夏 ${fmtNum(Math.round(o.nsShaved))}</td>
         <td>${fmtWan(o.ccGrossSav)}</td>
-        <td class="${penFlag ? 'text-red' : ''}">${penFlag ? '-' + fmtWan(o.penaltyYr) : '$0'}</td>
+        <td>${penCell}</td>
         <td><strong>${fmtWan(o.ccNetSav)}</strong></td>
         <td>${fmtWan(o.totalRev)}</td>
         <td>${o.roiPct.toFixed(1)}%</td>
@@ -431,7 +603,7 @@
       </tr>`;
     }).join('');
 
-    // Bill Before / After Table (dynamically matches ADR and Reserve toggles)
+    // Bill Before / After Table
     $('billHeaderMeta').textContent = `${sel.n} 櫃 ${fmtNum(sel.pNom)} kW / ${fmtNum(sel.eNom)} kWh｜契約 ${fmtNum(demand.currentCc)} → ${fmtNum(sel.cc)} kW`;
     const newEnergy = demand.baseEnergy - sel.touSav;
     const newBasicNoPen = demand.baseBasic - sel.ccGrossSav;
@@ -450,6 +622,12 @@
         <td>${fmtNtd(newBasicNoPen)}</td>
         <td class="text-blue"><strong>+${fmtNtd(sel.ccGrossSav)}</strong></td>
       </tr>
+      ${sel.dlbSuppressed ? `<tr>
+        <td>超約附加費（已由 DLB 抑制）</td>
+        <td>$0</td>
+        <td class="text-blue">$0（純儲能原 ${fmtNtd(sel.penaltyRawYr)}）</td>
+        <td class="text-blue">DLB 免罰</td>
+      </tr>` : ''}
       ${sel.penaltyYr > 0.01 ? `<tr>
         <td>預估年度超約附加費（2×/3×）</td>
         <td>$0</td>
@@ -526,16 +704,22 @@
       </tr>
     `;
 
-    // Sensitivity Cards
-    $('sensitivityGrid').innerHTML = [
-      { lbl: '保守（尖峰 −15%）', row: sensitivity.low, cls: '', valCls: '' },
-      { lbl: '基準（目前輸入）', row: sensitivity.base, cls: 'base', valCls: 'text-blue' },
-      { lbl: '樂觀（尖峰 +15%）', row: sensitivity.high, cls: '', valCls: 'text-green' }
-    ].map(c => `<div class="sens-card ${c.cls}">
-      <div class="s-lbl">${c.lbl}</div>
-      <div class="s-val ${c.valCls}">${fmtWan(c.row.totalRev)}</div>
-      <div class="s-sub">ROI ${c.row.roiPct.toFixed(1)}%｜移轉 ${c.row.transferPct.toFixed(0)}%</div>
-    </div>`).join('');
+    // Mode-specific sections
+    if (!isCsv && res.sensitivity) {
+      $('sensitivityGrid').innerHTML = [
+        { lbl: '保守（尖峰 −15%）', row: res.sensitivity.low, cls: '', valCls: '' },
+        { lbl: '基準（目前輸入）', row: res.sensitivity.base, cls: 'base', valCls: 'text-blue' },
+        { lbl: '樂觀（尖峰 +15%）', row: res.sensitivity.high, cls: '', valCls: 'text-green' }
+      ].map(c => `<div class="sens-card ${c.cls}">
+        <div class="s-lbl">${c.lbl}</div>
+        <div class="s-val ${c.valCls}">${fmtWan(c.row.totalRev)}</div>
+        <div class="s-sub">ROI ${c.row.roiPct.toFixed(1)}%｜移轉 ${c.row.transferPct.toFixed(0)}%</div>
+      </div>`).join('');
+    }
+
+    if (isCsv && res.csvDetails) {
+      renderCsvOnlySections(res.csvInfo, res.csvDetails, sel);
+    }
 
     renderCcSweepChart(ccSweep, demand.optimalCcForSelN, sel.cc);
     renderSizingChart(cabinetRows, bestCabinetN, sel.n);
@@ -544,18 +728,139 @@
     renderTariffRef();
   }
 
+  function renderCsvOnlySections(ci, details, sel) {
+    // 1. Summer & Non-summer 24h weekday profiles
+    renderProfileChart('chartSummerProfile', details.summerProfile, sel.cc, 16, 22);
+    renderProfileChart('chartNonsummerProfile', details.nonsummerProfile, sel.cc, 15, 21);
+
+    $('summerProfileNote').textContent = details.summerProfile.dayCount > 0
+      ? `取自 ${details.summerProfile.dayCount} 個夏月平日｜尖峰時段日均峰值由 ${fmtNum(Math.round(details.summerProfile.winOrigMax))} kW 降至 ${fmtNum(Math.round(details.summerProfile.winPoiMax))} kW`
+      : '此 CSV 無夏月工作日資料';
+    $('nonsummerProfileNote').textContent = details.nonsummerProfile.dayCount > 0
+      ? `取自 ${details.nonsummerProfile.dayCount} 個非夏月平日｜尖峰時段日均峰值由 ${fmtNum(Math.round(details.nonsummerProfile.winOrigMax))} kW 降至 ${fmtNum(Math.round(details.nonsummerProfile.winPoiMax))} kW`
+      : '此 CSV 無非夏月工作日資料';
+
+    // 2. 12-Month Table
+    $('monthlyStatsMeta').textContent = `目標契約 ${fmtNum(sel.cc)} kW｜尖峰日均 ${fmtNum(Math.round(ci.pkMean))} kWh（標準差 ${fmtNum(Math.round(ci.pkStd))}、CV ${ci.pkCv.toFixed(2)}）`;
+    $('csvMonthlyTableBody').innerHTML = details.monthlyStats.map(m => {
+      const hasPen = m.penalty > 0.5;
+      const pkSum = m.peakKwh + m.semiKwh;
+      return `<tr>
+        <td>${m.m} 月</td>
+        <td>${m.days} / ${m.workdays}</td>
+        <td>${fmtNum(m.totalKwh, 1)}</td>
+        <td>${fmtNum(pkSum, 1)}</td>
+        <td>${fmtNum(m.offKwh, 1)}</td>
+        <td>${m.peakPct.toFixed(1)}%</td>
+        <td>${fmtNum(Math.round(m.rawMaxKw))} kW</td>
+        <td class="${hasPen && !sel.dlbSuppressed ? 'text-red' : ''}"><strong>${fmtNum(Math.round(m.poiMaxKw))} kW</strong></td>
+        <td class="${hasPen && !sel.dlbSuppressed ? 'text-red' : 'text-blue'}">${hasPen ? (sel.dlbSuppressed ? 'DLB 免罰' : '-' + fmtNtd(m.penalty)) : '$0'}</td>
+      </tr>`;
+    }).join('');
+
+    // 3. Over-contract / Top POI events
+    if (details.isOverEvents) {
+      $('csvEventsTitle').textContent = sel.dlbSuppressed
+        ? `純儲能超約 ${fmtNum(sel.cc)} kW 紀錄（啟用 DLB 可免除）`
+        : `削峰後超約 ${fmtNum(sel.cc)} kW 明細（前 ${details.events.length} 筆）`;
+      $('csvEventsBadge').textContent = `共 ${sel.rawOverCount} 筆 / ${fmtNum(ci.rowCount)} 筆`;
+      $('csvEventsBadge').className = sel.dlbSuppressed ? 'badge badge-blue' : 'badge badge-red';
+    } else {
+      $('csvEventsTitle').textContent = `削峰後前 ${details.events.length} 高 POI 需量明細（零超約）`;
+      $('csvEventsBadge').textContent = `0 筆超約 / ${fmtNum(ci.rowCount)} 筆`;
+      $('csvEventsBadge').className = 'badge badge-green';
+    }
+
+    $('csvEventsTableBody').innerHTML = details.events.map(ev => {
+      const ov = ev.overKw > 0.5;
+      return `<tr class="${ov && !sel.dlbSuppressed ? 'row-selected' : ''}">
+        <td>${escapeHtml(ev.date)}</td>
+        <td>${escapeHtml(ev.time)}</td>
+        <td>${escapeHtml(ev.tierLabel)}</td>
+        <td>${fmtNum(Math.round(ev.rawKw))}</td>
+        <td class="${ev.bessKw < 0 ? 'text-red' : (ev.bessKw > 0 ? 'text-blue' : '')}">${ev.bessKw > 0 ? '+' : ''}${fmtNum(Math.round(ev.bessKw))}</td>
+        <td><strong>${fmtNum(Math.round(ev.poiKw))}</strong></td>
+        <td class="${ov ? (sel.dlbSuppressed ? 'text-blue' : 'text-red') : 'text-green'}">${ov ? '+' + fmtNum(Math.round(ev.overKw)) + ' kW' : '未超約'}</td>
+        <td>${ev.socPct.toFixed(1)}%</td>
+      </tr>`;
+    }).join('');
+
+    const rawTopText = details.rawTopEvents.slice(0, 3).map(e => `${e.date} ${e.time} (${fmtNum(Math.round(e.kw))} kW・${e.tierLabel})`).join('、');
+    $('csvEventsNote').innerHTML = `原始未裝儲能前 3 高需量：${escapeHtml(rawTopText)}。`;
+  }
+
   // =========================================================
   // Inline SVG Charts
   // =========================================================
+  function renderProfileChart(elId, profile, targetCc, pkStart, pkEnd) {
+    if (!profile || profile.dayCount === 0) {
+      $(elId).innerHTML = '<div class="card-sub" style="padding:36px 0;text-align:center;">此季節無平日資料可供繪圖</div>';
+      return;
+    }
+    const W = 450, H = 210, padL = 42, padR = 14, padT = 14, padB = 26;
+    const cw = W - padL - padR, ch = H - padT - padB;
+    const txtSoft = cssVar('--text-soft'), borderC = cssVar('--border');
+
+    let yMin = -100, yMax = Math.max(targetCc, 300);
+    profile.hours.forEach(p => {
+      yMax = Math.max(yMax, p.origKw, p.poiKw, p.bessKw);
+      yMin = Math.min(yMin, p.bessKw);
+    });
+    yMax = Math.ceil((yMax * 1.08) / 100) * 100;
+    yMin = Math.floor((yMin * 1.12) / 100) * 100;
+    const ySpan = Math.max(yMax - yMin, 100);
+
+    const xAt = hr => padL + (cw * hr) / 23;
+    const yAt = v => padT + ch * (1 - (v - yMin) / ySpan);
+
+    let g = '';
+    // Peak window shading
+    const sx1 = xAt(pkStart), sx2 = xAt(Math.min(23, pkEnd));
+    g += `<rect x="${sx1.toFixed(1)}" y="${padT}" width="${(sx2 - sx1).toFixed(1)}" height="${ch}" fill="#fef3c7" opacity="0.72"/>`;
+
+    // Horizontal grid
+    const steps = 4;
+    for (let i = 0; i <= steps; i++) {
+      const val = yMin + (ySpan * i) / steps;
+      const y = yAt(val);
+      g += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${borderC}" stroke-dasharray="3,3" stroke-width="0.8"/>`;
+      g += `<text x="${padL - 5}" y="${y + 3.5}" text-anchor="end" fill="${txtSoft}" font-size="9">${Math.round(val)}</text>`;
+    }
+
+    // Zero line
+    const y0 = yAt(0);
+    g += `<line x1="${padL}" y1="${y0}" x2="${W - padR}" y2="${y0}" stroke="#64748b" stroke-width="1"/>`;
+
+    // Target contract dashed green line
+    const yCc = yAt(targetCc);
+    if (targetCc >= yMin && targetCc <= yMax) {
+      g += `<line x1="${padL}" y1="${yCc}" x2="${W - padR}" y2="${yCc}" stroke="#059669" stroke-dasharray="5,4" stroke-width="1.8"/>`;
+    }
+
+    // Lines: original load, BESS, POI
+    const origPts = profile.hours.map(p => `${xAt(p.hr).toFixed(1)},${yAt(p.origKw).toFixed(1)}`).join(' ');
+    const bessPts = profile.hours.map(p => `${xAt(p.hr).toFixed(1)},${yAt(p.bessKw).toFixed(1)}`).join(' ');
+    const poiPts = profile.hours.map(p => `${xAt(p.hr).toFixed(1)},${yAt(p.poiKw).toFixed(1)}`).join(' ');
+
+    g += `<polyline fill="none" stroke="#0052cc" stroke-dasharray="4,3" stroke-width="1.8" points="${origPts}"/>`;
+    g += `<polyline fill="none" stroke="#dc2626" stroke-width="1.8" points="${bessPts}"/>`;
+    g += `<polyline fill="none" stroke="#d97706" stroke-width="2.2" points="${poiPts}"/>`;
+
+    // X-axis labels
+    [0, 6, 12, 18, 23].forEach(h => {
+      const lbl = h === 23 ? '24:00' : `${String(h).padStart(2, '0')}:00`;
+      g += `<text x="${xAt(h)}" y="${H - 8}" text-anchor="middle" fill="${txtSoft}" font-size="9">${lbl}</text>`;
+    });
+
+    $(elId).innerHTML = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${g}</svg>`;
+  }
+
   function renderCcSweepChart(sweep, optCc, selCc) {
     const W = 450, H = 236, padL = 48, padR = 44, padT = 22, padB = 36;
     const cw = W - padL - padR, ch = H - padT - padB;
     const txtSoft = cssVar('--text-soft'), borderC = cssVar('--border');
 
-    if (!sweep.length) {
-      $('chartCcSweep').innerHTML = '';
-      return;
-    }
+    if (!sweep.length) { $('chartCcSweep').innerHTML = ''; return; }
 
     const netVals = sweep.map(o => o.ccNetSav / 10000);
     const minNet = Math.min(0, ...netVals);
@@ -679,14 +984,10 @@
 
     const items = [
       { label: 'TOU 時間電價套利', sub: `移轉率 ${sel.transferPct.toFixed(1)}%`, val: sel.touSav, color: '#0052cc' },
-      { label: 'CC 契約容量淨節費', sub: sel.penaltyYr > 0.01 ? '已扣除預估超約罰款' : '預估零超約罰款', val: sel.ccNetSav, color: '#3b82f6' }
+      { label: 'CC 契約容量淨節費', sub: sel.dlbSuppressed ? 'DLB 抑制超約免罰' : (sel.penaltyYr > 0.01 ? '已扣除預估超約罰款' : '預估零超約罰款'), val: sel.ccNetSav, color: '#3b82f6' }
     ];
-    if (includeReserve) {
-      items.push({ label: '表後即時備轉收益', sub: '聚合交易平台保守估算', val: sel.reserve, color: '#059669' });
-    }
-    if (includeAdr) {
-      items.push({ label: 'ADR 需量交易平台', sub: '需量反應帳單扣減估算', val: sel.adr, color: '#10b981' });
-    }
+    if (includeReserve) items.push({ label: '表後即時備轉收益', sub: '聚合交易平台保守估算', val: sel.reserve, color: '#059669' });
+    if (includeAdr) items.push({ label: 'ADR 需量交易平台', sub: '需量反應帳單扣減估算', val: sel.adr, color: '#10b981' });
 
     const maxV = Math.max(...items.map(it => Math.abs(it.val)), sel.totalRev, 1);
     const trackBg = cssVar('--bg-subtle'), txtC = cssVar('--text'), softC = cssVar('--text-soft');
@@ -768,6 +1069,31 @@
   // Event Bindings
   // =========================================================
   function bindEvents() {
+    // Source mode tabs (strictly mutually exclusive)
+    $('tabSrcManual').addEventListener('click', () => setSourceMode('manual', true));
+    $('tabSrcCsv').addEventListener('click', () => setSourceMode('csv', true));
+
+    // CSV drag & drop + file picker
+    const dz = $('csvDropzone');
+    const fi = $('csvFileInput');
+    dz.addEventListener('click', () => fi.click());
+    dz.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fi.click(); }
+    });
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', e => {
+      e.preventDefault();
+      dz.classList.remove('dragover');
+      if (e.dataTransfer?.files?.length) handleCsvFile(e.dataTransfer.files[0]);
+    });
+    fi.addEventListener('change', e => {
+      if (e.target.files?.length) handleCsvFile(e.target.files[0]);
+      fi.value = '';
+    });
+    $('btnClearCsv').addEventListener('click', clearCsv);
+
+    // Preset selector (manual mode)
     $('presetSelect').addEventListener('change', e => {
       applyTemplate(e.target.value);
       toast(`已載入：${state.templates[e.target.value].label}`);
@@ -791,9 +1117,9 @@
       'siteName', 'currentContractKw', 'summerMonth', 'summerPeakKwh', 'summerSemiKwh',
       'summerOffpeakKwh', 'summerMaxKw', 'nonsummerMonth', 'nonsummerPeakKwh',
       'nonsummerOffpeakKwh', 'nonsummerMaxKw', 'hasDlb', 'includeAdr', 'includeReserve',
-      'cabinetSelect', 'cfgUnitKw', 'cfgUnitKwh', 'cfgCostPerKwh', 'cfgBuildCostPerCabWan',
-      'cfgEpcFixedWan', 'cfgOmWan', 'cfgDod', 'cfgRte', 'cfgCv', 'cfgDeg',
-      'cfgAdrPerKw', 'cfgResPerKw', 'cfgShaveFactor', 'cfgMaxCab', 'cfgClientShare',
+      'excludeOverlapStart', 'cabinetSelect', 'cfgUnitKw', 'cfgUnitKwh', 'cfgCostPerKwh',
+      'cfgBuildCostPerCabWan', 'cfgEpcFixedWan', 'cfgOmWan', 'cfgDod', 'cfgRte', 'cfgCv',
+      'cfgDeg', 'cfgAdrPerKw', 'cfgResPerKw', 'cfgShaveFactor', 'cfgMaxCab', 'cfgClientShare',
       'cfgAllowPenalty'
     ];
     liveIds.forEach(id => {
@@ -807,7 +1133,7 @@
       });
     });
 
-    // Restored manual target contract slider
+    // Manual target contract slider
     $('targetContractRange').addEventListener('input', e => {
       const val = Number(e.target.value);
       state.manualContractKw = val;
