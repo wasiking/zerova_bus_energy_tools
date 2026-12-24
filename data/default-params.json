@@ -1,0 +1,20 @@
+{
+  "_notice": "此為 GitHub Pages 靜態版公開參考預設值。請勿將公司真實底價寫入公開 Git；實際成本請透過頁面內「匯入本機參數 JSON」載入（僅存瀏覽器，不上傳）。",
+  "brandName": "ZEROVA",
+  "toolTitle": "儲能投資效益與 ROI 評估工具",
+  "toolSubtitle": "表後儲能與 ESCO 分潤評估｜通用版試算",
+  "unitKw": 125,
+  "unitKwh": 261,
+  "dodPct": 90,
+  "rtePct": 88,
+  "cv": 0.2,
+  "degPct": 2.5,
+  "capexPerKwh": 10000,
+  "epcFixed": 5000000,
+  "epcPerCab": 0,
+  "omYr": 0,
+  "adrPerKw": 400,
+  "resPerKw": 500,
+  "clientShare": 0.15,
+  "maxCabinets": 8
+}

@@ -3,751 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ZEROVA 儲能投資效益與 ROI 評估工具｜軌道 B 帳單級試算原型</title>
-  <meta name="description" content="馳諾瓦科技 Zerova Technologies 儲能 ROI 與 ESCO 分潤互動式試算原型（預載桃園客運龍潭站預設值，支援台電高壓電動車電價、單期/季節/12月貼上模式、雙契約對照與 1–8 櫃自動尋優）。" />
-  <style>
-    :root {
-      --bg: #f4f7fb;
-      --bg-card: #ffffff;
-      --bg-subtle: #f8fafc;
-      --bg-input: #ffffff;
-      --text: #0f172a;
-      --text-muted: #475569;
-      --text-soft: #64748b;
-      --border: #e2e8f0;
-      --border-strong: #cbd5e1;
-      --primary: #0052cc;
-      --primary-hover: #0041a3;
-      --primary-soft: #e8f0fe;
-      --accent: #059669;
-      --accent-soft: #e6f6f0;
-      --warn: #d97706;
-      --warn-soft: #fef3c7;
-      --danger: #dc2626;
-      --danger-soft: #fee2e2;
-      --navy: #0c1f3d;
-      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
-      --shadow-lg: 0 10px 28px rgba(15, 23, 42, 0.09);
-      --radius: 12px;
-      --radius-sm: 8px;
-      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-    }
-
-    [data-theme="dark"] {
-      --bg: #0b1220;
-      --bg-card: #131c2e;
-      --bg-subtle: #192438;
-      --bg-input: #0f1729;
-      --text: #f1f5f9;
-      --text-muted: #cbd5e1;
-      --text-soft: #94a3b8;
-      --border: #25334d;
-      --border-strong: #334563;
-      --primary: #4c8dff;
-      --primary-hover: #6aa1ff;
-      --primary-soft: rgba(76, 141, 255, 0.16);
-      --accent: #34d399;
-      --accent-soft: rgba(52, 211, 153, 0.15);
-      --warn: #fbbf24;
-      --warn-soft: rgba(251, 191, 36, 0.14);
-      --danger: #f87171;
-      --danger-soft: rgba(248, 113, 113, 0.15);
-      --navy: #080f1d;
-      --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
-      --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.45);
-    }
-
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--font);
-      font-size: 14px;
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    /* Header */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      background: var(--navy);
-      color: #ffffff;
-      border-bottom: 1px solid rgba(255,255,255,0.08);
-      padding: 12px 20px;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.16);
-    }
-    .topbar-inner {
-      max-width: 1440px;
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .brand-mark {
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
-      background: linear-gradient(135deg, #0066ff, #00b87a);
-      display: grid;
-      place-items: center;
-      font-weight: 900;
-      font-size: 16px;
-      color: #fff;
-      letter-spacing: -0.5px;
-      flex-shrink: 0;
-    }
-    .brand-text h1 {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: 0.2px;
-      line-height: 1.2;
-    }
-    .brand-text span {
-      display: block;
-      font-size: 11px;
-      color: #94a3b8;
-      margin-top: 2px;
-    }
-    .toolbar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      padding: 6px 12px;
-      border-radius: 7px;
-      border: 1px solid var(--border-strong);
-      background: var(--bg-card);
-      color: var(--text);
-      font-family: inherit;
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      white-space: nowrap;
-    }
-    .btn:hover { border-color: var(--primary); color: var(--primary); }
-    .topbar .btn {
-      background: rgba(255,255,255,0.09);
-      border-color: rgba(255,255,255,0.18);
-      color: #f1f5f9;
-    }
-    .topbar .btn:hover { background: rgba(255,255,255,0.18); color: #fff; border-color: rgba(255,255,255,0.35); }
-    .topbar .btn.active { background: #0052cc; border-color: #3b82f6; color: #fff; }
-    .topbar .btn-accent { background: #059669; border-color: #10b981; color: #fff; }
-    .topbar .btn-accent:hover { background: #047857; }
-    .divider-v {
-      width: 1px;
-      height: 20px;
-      background: rgba(255,255,255,0.2);
-      margin: 0 2px;
-    }
-
-    /* Main Layout */
-    .container {
-      max-width: 1440px;
-      margin: 0 auto;
-      padding: 18px 20px 44px;
-      display: grid;
-      grid-template-columns: 430px 1fr;
-      gap: 18px;
-      align-items: start;
-    }
-
-    /* Panels / Cards */
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      padding: 16px 18px;
-      margin-bottom: 16px;
-    }
-    .card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 12px;
-      flex-wrap: wrap;
-    }
-    .card-title {
-      margin: 0;
-      font-size: 14.5px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .card-title::before {
-      content: "";
-      display: inline-block;
-      width: 4px;
-      height: 15px;
-      border-radius: 2px;
-      background: var(--primary);
-    }
-    .card-title.green::before { background: var(--accent); }
-    .card-sub {
-      font-size: 11.5px;
-      color: var(--text-soft);
-    }
-
-    /* Badges */
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.2px;
-      white-space: nowrap;
-    }
-    .badge-blue { background: var(--primary-soft); color: var(--primary); }
-    .badge-green { background: var(--accent-soft); color: var(--accent); }
-    .badge-warn { background: var(--warn-soft); color: var(--warn); }
-    .badge-red { background: var(--danger-soft); color: var(--danger); }
-
-    /* Tabs */
-    .tabs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 4px;
-      background: var(--bg-subtle);
-      padding: 4px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      margin-bottom: 14px;
-    }
-    .tab-btn {
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 7px 6px;
-      border-radius: 6px;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .tab-btn.active {
-      background: var(--bg-card);
-      color: var(--primary);
-      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
-    }
-
-    /* Forms */
-    .section-label {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--text-soft);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      margin: 12px 0 8px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-    .field { margin-bottom: 10px; }
-    .field label {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-muted);
-      margin-bottom: 4px;
-      gap: 6px;
-    }
-    .field label .hint {
-      font-weight: 400;
-      font-size: 10.5px;
-      color: var(--text-soft);
-    }
-    .input-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-    .field input[type="text"],
-    .field input[type="number"],
-    .field select,
-    textarea {
-      width: 100%;
-      padding: 7px 10px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-strong);
-      background: var(--bg-input);
-      color: var(--text);
-      font-family: inherit;
-      font-size: 13px;
-      font-variant-numeric: tabular-nums;
-      transition: border-color 0.15s, box-shadow 0.15s;
-    }
-    .field input:focus, .field select:focus, textarea:focus {
-      outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px var(--primary-soft);
-    }
-    .input-wrap.has-unit input { padding-right: 44px; }
-    .unit-tag {
-      position: absolute;
-      right: 10px;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-soft);
-      pointer-events: none;
-    }
-
-    /* Sliders & Toggles */
-    .range-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    input[type="range"] {
-      flex: 1;
-      accent-color: var(--primary);
-      cursor: pointer;
-    }
-    .range-val {
-      min-width: 64px;
-      text-align: right;
-      font-weight: 700;
-      font-size: 13px;
-      font-variant-numeric: tabular-nums;
-      color: var(--primary);
-    }
-    .switch-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 10px;
-      background: var(--bg-subtle);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      margin-bottom: 8px;
-      gap: 10px;
-    }
-    .switch-row .sw-text strong { display: block; font-size: 12.5px; }
-    .switch-row .sw-text span { display: block; font-size: 11px; color: var(--text-soft); }
-    .toggle {
-      position: relative;
-      width: 40px;
-      height: 22px;
-      flex-shrink: 0;
-    }
-    .toggle input { opacity: 0; width: 0; height: 0; }
-    .slider-t {
-      position: absolute;
-      inset: 0;
-      background: var(--border-strong);
-      border-radius: 999px;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-    .slider-t::before {
-      content: "";
-      position: absolute;
-      height: 16px;
-      width: 16px;
-      left: 3px;
-      bottom: 3px;
-      background: #fff;
-      border-radius: 50%;
-      transition: 0.2s;
-    }
-    .toggle input:checked + .slider-t { background: var(--accent); }
-    .toggle input:checked + .slider-t::before { transform: translateX(18px); }
-
-    /* Accordions */
-    details.accordion {
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      background: var(--bg-subtle);
-      margin-top: 10px;
-      overflow: hidden;
-    }
-    details.accordion summary {
-      padding: 9px 12px;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-      list-style: none;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      user-select: none;
-    }
-    details.accordion summary::-webkit-details-marker { display: none; }
-    details.accordion summary::after {
-      content: "＋";
-      font-size: 14px;
-      color: var(--text-soft);
-    }
-    details.accordion[open] summary::after { content: "－"; }
-    details.accordion .acc-body {
-      padding: 12px;
-      background: var(--bg-card);
-      border-top: 1px solid var(--border);
-    }
-
-    /* Callouts */
-    .callout {
-      padding: 9px 12px;
-      border-radius: var(--radius-sm);
-      font-size: 12px;
-      line-height: 1.45;
-      margin-top: 8px;
-      display: flex;
-      gap: 8px;
-      align-items: flex-start;
-    }
-    .callout-blue { background: var(--primary-soft); color: var(--text); border-left: 3px solid var(--primary); }
-    .callout-green { background: var(--accent-soft); color: var(--text); border-left: 3px solid var(--accent); }
-    .callout-warn { background: var(--warn-soft); color: var(--text); border-left: 3px solid var(--warn); }
-    .callout-red { background: var(--danger-soft); color: var(--text); border-left: 3px solid var(--danger); }
-
-    /* 12-Month Table */
-    .month-table-wrap {
-      max-height: 290px;
-      overflow-y: auto;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-    }
-    .month-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 11.5px;
-    }
-    .month-table th {
-      position: sticky;
-      top: 0;
-      background: var(--navy);
-      color: #fff;
-      padding: 6px 4px;
-      font-weight: 600;
-      text-align: center;
-      z-index: 2;
-    }
-    .month-table td {
-      padding: 3px 3px;
-      border-bottom: 1px solid var(--border);
-      text-align: center;
-    }
-    .month-table tr.summer-row { background: rgba(217, 119, 6, 0.06); }
-    .month-table input[type="number"] {
-      width: 100%;
-      padding: 4px 4px;
-      font-size: 11.5px;
-      text-align: right;
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      background: var(--bg-input);
-      color: var(--text);
-    }
-
-    /* Right Side Status Strip */
-    .status-banner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-      padding: 12px 16px;
-      border-radius: var(--radius);
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      box-shadow: var(--shadow);
-      margin-bottom: 16px;
-    }
-    .status-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .status-left .site-heading {
-      font-size: 17px;
-      font-weight: 800;
-      letter-spacing: 0.2px;
-    }
-
-    /* KPI Grid */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .kpi-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px 16px;
-      box-shadow: var(--shadow);
-      position: relative;
-      overflow: hidden;
-    }
-    .kpi-card::after {
-      content: "";
-      position: absolute;
-      top: 0; left: 0; right: 0;
-      height: 3px;
-      background: var(--primary);
-    }
-    .kpi-card.green::after { background: var(--accent); }
-    .kpi-card.navy::after { background: var(--navy); }
-    .kpi-card.amber::after { background: var(--warn); }
-    .kpi-label {
-      font-size: 11.5px;
-      font-weight: 600;
-      color: var(--text-soft);
-      margin-bottom: 6px;
-    }
-    .kpi-value {
-      font-size: 24px;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: -0.5px;
-      line-height: 1.15;
-    }
-    .kpi-value.primary { color: var(--primary); }
-    .kpi-value.green { color: var(--accent); }
-    .kpi-sub {
-      font-size: 11.5px;
-      color: var(--text-muted);
-      margin-top: 5px;
-    }
-
-    /* Dual Contract Comparison */
-    .cc-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-    .cc-box {
-      border: 1.5px solid var(--border);
-      border-radius: 10px;
-      padding: 14px 16px;
-      background: var(--bg-subtle);
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .cc-box:hover { border-color: var(--primary); }
-    .cc-box.active {
-      border-color: var(--primary);
-      background: var(--primary-soft);
-    }
-    .cc-box.active.green-mode {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-    .cc-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-    .cc-kw {
-      font-size: 22px;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-    }
-    .cc-metrics {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px 12px;
-      font-size: 12px;
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px dashed var(--border-strong);
-    }
-    .cc-metrics div span { color: var(--text-soft); display: block; font-size: 10.5px; }
-    .cc-metrics div strong { font-variant-numeric: tabular-nums; font-size: 13px; }
-
-    /* Tables */
-    .data-table-wrap { overflow-x: auto; }
-    table.data-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12.5px;
-      font-variant-numeric: tabular-nums;
-    }
-    table.data-table th {
-      background: var(--navy);
-      color: #fff;
-      padding: 9px 10px;
-      font-weight: 600;
-      text-align: right;
-      white-space: nowrap;
-    }
-    table.data-table th:first-child { text-align: left; border-top-left-radius: 7px; }
-    table.data-table th:last-child { border-top-right-radius: 7px; }
-    table.data-table td {
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--border);
-      text-align: right;
-      white-space: nowrap;
-    }
-    table.data-table td:first-child { text-align: left; font-weight: 600; }
-    table.data-table tr.row-clickable { cursor: pointer; transition: background 0.12s; }
-    table.data-table tr.row-clickable:hover { background: var(--bg-subtle); }
-    table.data-table tr.row-selected {
-      background: var(--primary-soft) !important;
-      font-weight: 700;
-    }
-    table.data-table tr.row-highlight {
-      background: var(--accent-soft);
-      font-weight: 700;
-    }
-    table.data-table tr.row-total td {
-      background: var(--bg-subtle);
-      font-weight: 800;
-      border-top: 2px solid var(--border-strong);
-      border-bottom: 2px solid var(--border-strong);
-    }
-
-    /* Two-column charts row */
-    .charts-2 {
-      display: grid;
-      grid-template-columns: 1.05fr 0.95fr;
-      gap: 16px;
-      margin-bottom: 16px;
-    }
-    .svg-box {
-      width: 100%;
-      overflow: hidden;
-    }
-    .svg-box svg {
-      width: 100%;
-      height: auto;
-      display: block;
-    }
-
-    /* Sensitivity 3-card strip */
-    .sens-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-top: 10px;
-    }
-    .sens-card {
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 12px;
-      background: var(--bg-subtle);
-      text-align: center;
-    }
-    .sens-card.base {
-      background: var(--primary-soft);
-      border-color: var(--primary);
-    }
-    .sens-card .s-lbl { font-size: 11px; color: var(--text-soft); font-weight: 600; }
-    .sens-card .s-val { font-size: 18px; font-weight: 800; margin: 3px 0; font-variant-numeric: tabular-nums; }
-    .sens-card .s-sub { font-size: 11px; color: var(--text-muted); }
-
-    /* External mode hiding */
-    .internal-only { display: block; }
-    tr.internal-only { display: table-row; }
-    span.internal-only, div.internal-only.inline-flex { display: inline-flex; }
-    body.external-mode .internal-only { display: none !important; }
-
-    /* Hidden helpers */
-    .hidden { display: none !important; }
-    .text-right { text-align: right; }
-    .text-green { color: var(--accent); }
-    .text-blue { color: var(--primary); }
-    .text-amber { color: var(--warn); }
-    .text-red { color: var(--danger); }
-    .mt-2 { margin-top: 8px; }
-    .mb-0 { margin-bottom: 0 !important; }
-
-    /* Responsive */
-    @media (max-width: 1160px) {
-      .container { grid-template-columns: 1fr; }
-      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-      .charts-2 { grid-template-columns: 1fr; }
-    }
-    @media (max-width: 640px) {
-      .kpi-grid { grid-template-columns: 1fr; }
-      .cc-grid { grid-template-columns: 1fr; }
-      .grid-2, .grid-3, .sens-grid { grid-template-columns: 1fr; }
-      .topbar { padding: 10px 12px; }
-      .container { padding: 12px; }
-    }
-
-    /* Footer */
-    .footer-note {
-      max-width: 1440px;
-      margin: 0 auto 30px;
-      padding: 0 20px;
-      font-size: 11.5px;
-      color: var(--text-soft);
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    /* Print / PDF */
-    @media print {
-      body { background: #fff !important; color: #000 !important; font-size: 11.5px; }
-      .topbar, .input-column, .no-print { display: none !important; }
-      .container { display: block !important; max-width: 100%; padding: 0; }
-      .card, .kpi-card, .status-banner {
-        box-shadow: none !important;
-        border: 1px solid #cbd5e1 !important;
-        break-inside: avoid;
-        margin-bottom: 12px !important;
-      }
-      .print-header { display: block !important; margin-bottom: 12px; border-bottom: 2px solid #0c1f3d; padding-bottom: 8px; }
-    }
-    .print-header { display: none; }
-
-    /* Toast */
-    .toast {
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      background: var(--navy);
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      box-shadow: var(--shadow-lg);
-      opacity: 0;
-      transform: translateY(10px);
-      pointer-events: none;
-      transition: all 0.25s ease;
-      z-index: 999;
-    }
-    .toast.show { opacity: 1; transform: translateY(0); }
-  </style>
+  <title>ZEROVA 儲能投資效益與 ROI 評估工具｜通用版</title>
+  <meta name="description" content="馳諾瓦科技 Zerova Technologies 通用版表後儲能與 ESCO 分潤效益試算工具，純前端靜態架構，計算公式與參數檔獨立於 HTML 之外，適用 GitHub Pages 部署。" />
+  <link rel="stylesheet" href="./assets/styles.css" />
 </head>
 <body>
 
@@ -757,21 +15,24 @@
       <div class="brand">
         <div class="brand-mark">Z</div>
         <div class="brand-text">
-          <h1>ZEROVA 儲能 ROI 效益試算工具（軌道 B 原型）</h1>
-          <span>表後儲能與 ESCO 分潤評估｜預載桃園客運龍潭站基準參數</span>
+          <h1 id="appBrandTitle">ZEROVA 儲能投資效益與 ROI 評估工具</h1>
+          <span id="appBrandSubtitle">表後儲能與 ESCO 分潤評估｜通用版業務試算</span>
         </div>
       </div>
       <div class="toolbar">
-        <button class="btn active" id="btnPresetLongtan" onclick="loadPreset('longtan')">龍潭站預設值</button>
-        <button class="btn" id="btnPresetDaxi" onclick="loadPreset('daxi')">大溪站範本</button>
-        <button class="btn" id="btnClear" onclick="loadPreset('blank')">清空重填</button>
+        <select id="presetSelect" class="top-select" aria-label="載入範例場域">
+          <option value="fleet_demo">範例：大型電動車隊場站</option>
+          <option value="hub_demo">範例：商用快充樞紐站</option>
+          <option value="blank">空白案場（現場手填）</option>
+        </select>
         <div class="divider-v"></div>
-        <button class="btn" id="btnModeToggle" onclick="toggleAudienceMode()" title="切換是否隱藏內部單價與服務商收益">內部業務版</button>
-        <button class="btn" onclick="exportJson()">匯出 JSON</button>
-        <button class="btn" onclick="document.getElementById('fileImportJson').click()">匯入 JSON</button>
-        <input type="file" id="fileImportJson" accept=".json" class="hidden" onchange="importJson(event)" />
-        <button class="btn btn-accent" onclick="window.print()">匯出 PDF / 列印</button>
-        <button class="btn" id="btnTheme" onclick="toggleTheme()" title="切換日夜模式">🌙 深色</button>
+        <button class="btn" id="btnViewToggle" title="切換內部業務視角與客戶簡報視角">客戶簡報版</button>
+        <button class="btn" id="btnShareLink" title="產生只含客戶公開輸入值的專屬分析網址">複製連結</button>
+        <button class="btn" id="btnExportJson">匯出 JSON</button>
+        <button class="btn" id="btnImportJson">匯入 JSON</button>
+        <input type="file" id="fileImportJson" accept=".json" class="hidden" />
+        <button class="btn btn-accent" id="btnPrintPdf">匯出 PDF</button>
+        <button class="btn" id="btnTheme" title="切換深淺色主題">深色</button>
       </div>
     </div>
   </header>
@@ -781,31 +42,41 @@
     <aside class="input-column">
       <div class="card">
         <div class="card-header mb-0">
-          <h2 class="card-title">案場參數輸入</h2>
-          <span class="badge badge-blue" id="inputCredBadge">Lv.2 帳單級參數</span>
+          <h2 class="card-title">客戶案場參數輸入</h2>
+          <span class="badge badge-blue" id="engineModeBadge">純前端靜態版</span>
         </div>
         <div class="card-sub" style="margin-bottom:10px;">
-          資料來源：台電電費單或高壓用戶服務入口網站月報表
+          資料來源：客戶台電電費單或高壓用戶服務入口網站月報表
+        </div>
+
+        <!-- Client-specific Report Info -->
+        <div class="field">
+          <label>客戶／案場名稱 <span class="hint">顯示於專屬報告標題</span></label>
+          <input type="text" id="siteName" placeholder="請輸入客戶或場站名稱" />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>客戶聯絡人 / 窗口</label>
+            <input type="text" id="clientContact" placeholder="選填（如 王經理）" />
+          </div>
+          <div class="field">
+            <label>負責業務 / 評估人</label>
+            <input type="text" id="salesOwner" placeholder="選填" />
+          </div>
         </div>
 
         <!-- 3 Input Mode Tabs -->
         <div class="tabs" role="tablist">
-          <button class="tab-btn active" id="tabSeasonal" onclick="setInputMode('seasonal')">全年季節彙總</button>
-          <button class="tab-btn" id="tabSingle" onclick="setInputMode('single')">單期帳單快估</button>
-          <button class="tab-btn" id="tabMonthly12" onclick="setInputMode('monthly12')">12 月簡表貼上</button>
-        </div>
-
-        <!-- Shared Required Core -->
-        <div class="field">
-          <label>案場名稱 <span class="hint">報表標題用</span></label>
-          <input type="text" id="siteName" value="桃園客運龍潭站" oninput="recalc()" />
+          <button type="button" class="tab-btn active" data-mode="seasonal">全年季節彙總</button>
+          <button type="button" class="tab-btn" data-mode="single">單期帳單快估</button>
+          <button type="button" class="tab-btn" data-mode="monthly12">12 月簡表貼上</button>
         </div>
 
         <div class="grid-2">
           <div class="field">
             <label>適用電價類別</label>
-            <select id="tariffType" onchange="onTariffChange()">
-              <option value="EV_HV_2TIER" selected>高壓電動車電價 (95折)</option>
+            <select id="tariffType">
+              <option value="EV_HV_2TIER">高壓電動車電價 (95折)</option>
               <option value="EV_LV_2TIER">低壓電動車電價 (表定)</option>
               <option value="CUSTOM">自訂費率 (手動輸入)</option>
             </select>
@@ -813,22 +84,22 @@
           <div class="field">
             <label>現行經常契約容量</label>
             <div class="input-wrap has-unit">
-              <input type="number" id="currentContractKw" value="1900" min="50" step="10" oninput="onContractChange()" />
+              <input type="number" id="currentContractKw" min="50" step="10" />
               <span class="unit-tag">kW</span>
             </div>
           </div>
         </div>
 
-        <!-- Custom Tariff Fields (shown only when CUSTOM) -->
+        <!-- Custom Tariff -->
         <div id="customTariffBox" class="hidden" style="background:var(--bg-subtle);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:10px;">
           <div class="section-label" style="margin-top:0;">自訂費率（元/度、元/kW/月）</div>
           <div class="grid-2">
-            <div class="field mb-0"><label>夏月尖峰</label><input type="number" id="cPkS" step="0.01" value="11.85" oninput="recalc()" /></div>
-            <div class="field mb-0"><label>夏月離峰</label><input type="number" id="cOffS" step="0.01" value="2.90" oninput="recalc()" /></div>
-            <div class="field mb-0"><label>非夏月尖峰</label><input type="number" id="cPkNS" step="0.01" value="11.53" oninput="recalc()" /></div>
-            <div class="field mb-0"><label>非夏月離峰</label><input type="number" id="cOffNS" step="0.01" value="2.76" oninput="recalc()" /></div>
-            <div class="field mb-0"><label>基本費(夏)</label><input type="number" id="cBasS" step="0.1" value="44.84" oninput="recalc()" /></div>
-            <div class="field mb-0"><label>基本費(非夏)</label><input type="number" id="cBasNS" step="0.1" value="32.87" oninput="recalc()" /></div>
+            <div class="field mb-0"><label>夏月尖峰</label><input type="number" id="cPkS" step="0.01" value="11.85" /></div>
+            <div class="field mb-0"><label>夏月離峰</label><input type="number" id="cOffS" step="0.01" value="2.90" /></div>
+            <div class="field mb-0"><label>非夏月尖峰</label><input type="number" id="cPkNS" step="0.01" value="11.53" /></div>
+            <div class="field mb-0"><label>非夏月離峰</label><input type="number" id="cOffNS" step="0.01" value="2.76" /></div>
+            <div class="field mb-0"><label>基本費(夏)</label><input type="number" id="cBasS" step="0.1" value="44.84" /></div>
+            <div class="field mb-0"><label>基本費(非夏)</label><input type="number" id="cBasNS" step="0.1" value="32.87" /></div>
           </div>
         </div>
 
@@ -836,77 +107,53 @@
         <div id="panelSeasonal">
           <div class="section-label">
             <span>夏月（6–9 月）用電與需量</span>
-            <span style="color:var(--warn);">4 個月 / 85 工作日</span>
+            <span style="color:var(--warn);">4 個月 / 約 85 工作日</span>
           </div>
           <div class="grid-3">
             <div class="field">
               <label>涵蓋月數</label>
-              <div class="input-wrap has-unit">
-                <input type="number" id="summerMonths" value="4" min="0" max="4" step="1" oninput="recalc()" />
-                <span class="unit-tag">月</span>
-              </div>
+              <div class="input-wrap has-unit"><input type="number" id="summerMonths" min="0" max="4" step="1" /><span class="unit-tag">月</span></div>
             </div>
-            <div class="field">
-              <label>尖峰總度數</label>
-              <input type="number" id="summerPeakKwh" value="115368" min="0" step="100" oninput="recalc()" />
-            </div>
-            <div class="field">
-              <label>離峰總度數</label>
-              <input type="number" id="summerOffpeakKwh" value="301249" min="0" step="100" oninput="recalc()" />
-            </div>
+            <div class="field"><label>尖峰總度數</label><input type="number" id="summerPeakKwh" min="0" step="100" /></div>
+            <div class="field"><label>離峰總度數</label><input type="number" id="summerOffpeakKwh" min="0" step="100" /></div>
           </div>
           <div class="field">
             <label>夏月最高需量 <span class="hint">6–9 月帳單最大值</span></label>
-            <div class="input-wrap has-unit">
-              <input type="number" id="summerMaxKw" value="923" min="0" step="1" oninput="recalc()" />
-              <span class="unit-tag">kW</span>
-            </div>
+            <div class="input-wrap has-unit"><input type="number" id="summerMaxKw" min="0" step="1" /><span class="unit-tag">kW</span></div>
           </div>
 
           <div class="section-label">
             <span>非夏月（10–5 月）用電與需量</span>
-            <span style="color:var(--primary);">8 個月 / 165 工作日</span>
+            <span style="color:var(--primary);">8 個月 / 約 165 工作日</span>
           </div>
           <div class="grid-3">
             <div class="field">
               <label>涵蓋月數</label>
-              <div class="input-wrap has-unit">
-                <input type="number" id="nonsummerMonths" value="8" min="0" max="8" step="1" oninput="recalc()" />
-                <span class="unit-tag">月</span>
-              </div>
+              <div class="input-wrap has-unit"><input type="number" id="nonsummerMonths" min="0" max="8" step="1" /><span class="unit-tag">月</span></div>
             </div>
-            <div class="field">
-              <label>尖峰總度數</label>
-              <input type="number" id="nonsummerPeakKwh" value="203025" min="0" step="100" oninput="recalc()" />
-            </div>
-            <div class="field">
-              <label>離峰總度數</label>
-              <input type="number" id="nonsummerOffpeakKwh" value="512586" min="0" step="100" oninput="recalc()" />
-            </div>
+            <div class="field"><label>尖峰總度數</label><input type="number" id="nonsummerPeakKwh" min="0" step="100" /></div>
+            <div class="field"><label>離峰總度數</label><input type="number" id="nonsummerOffpeakKwh" min="0" step="100" /></div>
           </div>
           <div class="field">
             <label>非夏月最高需量 <span class="hint">10–5 月帳單最大值</span></label>
-            <div class="input-wrap has-unit">
-              <input type="number" id="nonsummerMaxKw" value="740" min="0" step="1" oninput="recalc()" />
-              <span class="unit-tag">kW</span>
-            </div>
+            <div class="input-wrap has-unit"><input type="number" id="nonsummerMaxKw" min="0" step="1" /><span class="unit-tag">kW</span></div>
           </div>
           <div id="seasonalAlert"></div>
         </div>
 
-        <!-- MODE B: Single Bill Quick Estimate -->
+        <!-- MODE B: Single Bill -->
         <div id="panelSingle" class="hidden">
           <div class="section-label">單期電費單快速年化</div>
           <div class="field">
-            <label>帳單月份 <span class="hint">自動依台電當月實際工作日數年化</span></label>
-            <select id="singleMonth" onchange="recalc()">
+            <label>帳單月份 <span class="hint">依當月台電工作日數換算</span></label>
+            <select id="singleMonth">
               <option value="1">1 月（非夏月・21 工作日）</option>
               <option value="2">2 月（非夏月・15 工作日・春節）</option>
               <option value="3">3 月（非夏月・22 工作日）</option>
               <option value="4">4 月（非夏月・22 工作日）</option>
               <option value="5">5 月（非夏月・20 工作日）</option>
               <option value="6">6 月（夏月・21 工作日）</option>
-              <option value="7" selected>7 月（夏月・23 工作日）</option>
+              <option value="7">7 月（夏月・23 工作日）</option>
               <option value="8">8 月（夏月・21 工作日）</option>
               <option value="9">9 月（夏月・20 工作日）</option>
               <option value="10">10 月（非夏月・22 工作日）</option>
@@ -915,40 +162,31 @@
             </select>
           </div>
           <div class="grid-3">
-            <div class="field">
-              <label>尖峰度數</label>
-              <input type="number" id="singlePeakKwh" value="29586" min="0" oninput="recalc()" />
-            </div>
-            <div class="field">
-              <label>離峰度數</label>
-              <input type="number" id="singleOffpeakKwh" value="66708" min="0" oninput="recalc()" />
-            </div>
-            <div class="field">
-              <label>最高需量 (kW)</label>
-              <input type="number" id="singleMaxKw" value="923" min="0" oninput="recalc()" />
-            </div>
+            <div class="field"><label>尖峰度數</label><input type="number" id="singlePeakKwh" min="0" /></div>
+            <div class="field"><label>離峰度數</label><input type="number" id="singleOffpeakKwh" min="0" /></div>
+            <div class="field"><label>最高需量(kW)</label><input type="number" id="singleMaxKw" min="0" /></div>
           </div>
           <div id="singleAlert"></div>
         </div>
 
-        <!-- MODE C: 12-Month Table / Excel Paste -->
+        <!-- MODE C: 12-Month Paste Table -->
         <div id="panelMonthly12" class="hidden">
           <div class="section-label">
-            <span>12 個月電費單簡表（可從 Excel 貼上）</span>
-            <button type="button" class="btn" style="padding:2px 8px;font-size:11px;" onclick="togglePasteBox()">貼上匯入</button>
+            <span>12 個月電費單簡表（支援 Excel 貼上）</span>
+            <button type="button" class="btn" id="btnTogglePaste" style="padding:2px 8px;font-size:11px;">貼上匯入</button>
           </div>
           <div id="pasteBox" class="hidden" style="margin-bottom:8px;">
-            <textarea id="excelPasteArea" rows="4" placeholder="從 Excel 複製貼上（Tab 或逗號分隔）：月份  尖峰度數  離峰度數  最高需量&#10;例如：&#10;1	21133	55638	622&#10;2	15832	46837	566"></textarea>
+            <textarea id="excelPasteArea" rows="4" placeholder="從 Excel 複製貼上（Tab 或逗號分隔）：月份  尖峰度數  離峰度數  最高需量"></textarea>
             <div style="display:flex;gap:6px;margin-top:4px;">
-              <button type="button" class="btn" style="background:var(--primary);color:#fff;border-color:var(--primary);" onclick="parseExcelPaste()">套用貼上資料</button>
-              <button type="button" class="btn" onclick="togglePasteBox()">取消</button>
+              <button type="button" class="btn" id="btnApplyPaste" style="background:var(--primary);color:#fff;border-color:var(--primary);">套用貼上資料</button>
+              <button type="button" class="btn" id="btnCancelPaste">取消</button>
             </div>
           </div>
           <div class="month-table-wrap">
             <table class="month-table">
               <thead>
                 <tr>
-                  <th style="width:42px;">月</th>
+                  <th style="width:44px;">月</th>
                   <th>尖峰(度)</th>
                   <th>離峰(度)</th>
                   <th style="width:66px;">需量(kW)</th>
@@ -960,113 +198,120 @@
           <div class="card-sub mt-2" id="monthlyAggSummary">—</div>
         </div>
 
-        <!-- Core Switches -->
+        <!-- Dispatch Switches -->
         <div class="section-label" style="margin-top:14px;">調度策略與收益口徑</div>
         <div class="switch-row">
           <div class="sw-text">
             <strong>充電樁動態負載管理（DLB）</strong>
-            <span>聯動 DS240 尾段限流，支援 600 kW 零超約</span>
+            <span>聯動現場充電樁微幅限流，降低尖峰尾段超約風險</span>
           </div>
           <label class="toggle">
-            <input type="checkbox" id="hasDlb" checked onchange="recalc()" />
+            <input type="checkbox" id="hasDlb" checked />
             <span class="slider-t"></span>
           </label>
         </div>
         <div class="switch-row">
           <div class="sw-text">
             <strong>含輔助服務（ADR + 表後即時備轉）</strong>
-            <span>關閉則顯示「純表後保底效益」（TOU + CC）</span>
+            <span>關閉則僅顯示純表後電費節省（TOU + CC）</span>
           </div>
           <label class="toggle">
-            <input type="checkbox" id="includeAncillary" checked onchange="recalc()" />
+            <input type="checkbox" id="includeAncillary" checked />
             <span class="slider-t"></span>
           </label>
         </div>
 
-        <!-- Quick Target Contract & Growth Sliders -->
+        <!-- Target Contract & Cabinet Selector -->
         <div class="field" style="margin-top:10px;">
-          <label>目標新契約容量 <span class="hint">避開 800 kW 大戶門檻標記</span></label>
+          <label>目標新契約容量 <span class="hint">以 800 kW 為門檻提示</span></label>
           <div class="range-row">
-            <input type="range" id="targetContractRange" min="400" max="1900" step="50" value="600" oninput="syncContractFromRange(this.value)" />
+            <input type="range" id="targetContractRange" min="200" max="2000" step="50" value="600" />
             <span class="range-val" id="targetContractLabel">600 kW</span>
           </div>
         </div>
         <div class="field">
-          <label>儲能櫃數設定 <span class="hint">預設自動選最佳 ROI</span></label>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <select id="cabinetSelect" onchange="recalc()">
-              <option value="auto" selected>自動推薦最佳 ROI 櫃數</option>
-              <option value="1">1 櫃（125 kW / 261 kWh）</option>
-              <option value="2">2 櫃（250 kW / 522 kWh）</option>
-              <option value="3">3 櫃（375 kW / 783 kWh）</option>
-              <option value="4">4 櫃（500 kW / 1,044 kWh）</option>
-              <option value="5">5 櫃（625 kW / 1,305 kWh）</option>
-              <option value="6">6 櫃（750 kW / 1,566 kWh）</option>
-              <option value="7">7 櫃（875 kW / 1,827 kWh）</option>
-              <option value="8">8 櫃（1,000 kW / 2,088 kWh）</option>
-            </select>
-          </div>
+          <label>儲能櫃數設定 <span class="hint">預設自動挑選最佳方案</span></label>
+          <select id="cabinetSelect">
+            <option value="auto">自動推薦最佳 ROI 配置</option>
+          </select>
         </div>
 
-        <!-- Optional Engineering & Bill Validation -->
+        <!-- Optional Details -->
         <details class="accordion">
-          <summary>選填：工程補充與電費單金額驗算</summary>
+          <summary>選填：工程補充、備註與帳單金額驗算</summary>
           <div class="acc-body">
             <div class="grid-2">
               <div class="field">
-                <label>充電樁座數</label>
-                <div class="input-wrap has-unit"><input type="number" id="chargerCount" value="10" min="0" oninput="recalc()" /><span class="unit-tag">座</span></div>
+                <label>充電樁數量</label>
+                <div class="input-wrap has-unit"><input type="number" id="chargerCount" min="0" /><span class="unit-tag">座</span></div>
               </div>
               <div class="field">
                 <label>單樁額定功率</label>
-                <div class="input-wrap has-unit"><input type="number" id="chargerRatedKw" value="240" min="0" oninput="recalc()" /><span class="unit-tag">kW</span></div>
+                <div class="input-wrap has-unit"><input type="number" id="chargerRatedKw" min="0" /><span class="unit-tag">kW</span></div>
               </div>
               <div class="field">
                 <label>主變壓器容量</label>
-                <div class="input-wrap has-unit"><input type="number" id="transformerKva" value="2500" min="0" oninput="recalc()" /><span class="unit-tag">kVA</span></div>
+                <div class="input-wrap has-unit"><input type="number" id="transformerKva" min="0" /><span class="unit-tag">kVA</span></div>
               </div>
               <div class="field">
                 <label>現行年超約罰款</label>
-                <div class="input-wrap has-unit"><input type="number" id="overContractFeeYr" value="0" min="0" oninput="recalc()" /><span class="unit-tag">元</span></div>
+                <div class="input-wrap has-unit"><input type="number" id="overContractFeeYr" min="0" /><span class="unit-tag">元</span></div>
               </div>
             </div>
             <div class="field">
-              <label>未來 1 年用電成長係數 <span class="hint">擴充車隊模擬</span></label>
+              <label>未來 1 年用電成長係數 <span class="hint">擴充情境模擬</span></label>
               <div class="range-row">
-                <input type="range" id="growthRange" min="80" max="180" step="5" value="100" oninput="recalc()" />
+                <input type="range" id="growthRange" min="80" max="180" step="5" value="100" />
                 <span class="range-val" id="growthLabel">100%</span>
               </div>
             </div>
-            <div class="field mb-0">
-              <label>實繳全年電費總額（驗算用） <span class="hint">留空略過</span></label>
-              <div class="input-wrap has-unit"><input type="number" id="actualBillNtd" value="6836631" min="0" placeholder="例如 6836631" oninput="recalc()" /><span class="unit-tag">元</span></div>
+            <div class="field">
+              <label>實繳全年電費總額（驗算用）</label>
+              <div class="input-wrap has-unit"><input type="number" id="actualBillNtd" min="0" placeholder="留空略過驗算" /><span class="unit-tag">元</span></div>
             </div>
             <div id="billCheckBox"></div>
+            <div class="grid-2" style="margin-top:8px;">
+              <div class="field mb-0">
+                <label>評估單號 / 版本</label>
+                <input type="text" id="quoteNo" placeholder="選填" />
+              </div>
+              <div class="field mb-0">
+                <label>提案備註</label>
+                <input type="text" id="notes" placeholder="選填（列印顯示）" />
+              </div>
+            </div>
           </div>
         </details>
 
-        <!-- Internal Backend Config -->
+        <!-- Internal Backend Parameter Override (Only shown in internal mode) -->
         <details class="accordion internal-only" id="backendAccordion">
-          <summary>後台參數與成本設定（內部權限）</summary>
+          <summary>系統與成本參數設定（可匯入本機 JSON）</summary>
           <div class="acc-body">
+            <div id="backendCfgHint" class="card-sub" style="margin-bottom:8px;"></div>
+            <div class="param-actions">
+              <button type="button" class="btn" id="btnImportParams" title="從本機匯入私有成本 JSON（僅存於瀏覽器，不會上傳 GitHub）">匯入本機參數 JSON</button>
+              <button type="button" class="btn" id="btnExportParams" title="匯出目前參數供本機備份或內部傳遞">匯出參數檔</button>
+              <button type="button" class="btn" id="btnResetParams" title="清除瀏覽器快取並恢復 data/default-params.json">重設預設</button>
+              <input type="file" id="fileImportParams" accept=".json" class="hidden" />
+            </div>
             <div class="grid-2">
-              <div class="field"><label>單櫃功率 (kW)</label><input type="number" id="cfgUnitKw" value="125" min="10" oninput="recalc()" /></div>
-              <div class="field"><label>單櫃容量 (kWh)</label><input type="number" id="cfgUnitKwh" value="261" min="10" oninput="recalc()" /></div>
-              <div class="field"><label>可用 DoD (%)</label><input type="number" id="cfgDod" value="90" min="50" max="100" oninput="recalc()" /></div>
-              <div class="field"><label>系統效率 RTE (%)</label><input type="number" id="cfgRte" value="88" min="70" max="98" oninput="recalc()" /></div>
-              <div class="field"><label>日尖峰波動 CV</label><input type="number" id="cfgCv" value="0.20" min="0.01" max="0.60" step="0.01" oninput="recalc()" /></div>
-              <div class="field"><label>電池年衰減 (%)</label><input type="number" id="cfgDeg" value="2.5" min="0" max="6" step="0.1" oninput="recalc()" /></div>
-              <div class="field"><label>儲能單價 (元/kWh)</label><input type="number" id="cfgCapexPerKwh" value="10000" min="1000" step="500" oninput="recalc()" /></div>
-              <div class="field"><label>機電固定費 (萬元)</label><input type="number" id="cfgEpcFixedWan" value="500" min="0" step="10" oninput="recalc()" /></div>
-              <div class="field"><label>每櫃邊際配電 (萬)</label><input type="number" id="cfgEpcPerCabWan" value="0" min="0" step="5" oninput="recalc()" /></div>
-              <div class="field"><label>年維運保險 (萬元)</label><input type="number" id="cfgOmWan" value="0" min="0" step="1" oninput="recalc()" /></div>
-              <div class="field"><label>ADR (元/kW/年)</label><input type="number" id="cfgAdrPerKw" value="400" min="0" step="50" oninput="recalc()" /></div>
-              <div class="field"><label>即時備轉 (元/kW/年)</label><input type="number" id="cfgResPerKw" value="500" min="0" step="50" oninput="recalc()" /></div>
+              <div class="field"><label>單櫃功率 (kW)</label><input type="number" id="cfgUnitKw" min="10" /></div>
+              <div class="field"><label>單櫃容量 (kWh)</label><input type="number" id="cfgUnitKwh" min="10" /></div>
+              <div class="field"><label>可用 DoD (%)</label><input type="number" id="cfgDod" min="50" max="100" /></div>
+              <div class="field"><label>系統效率 RTE (%)</label><input type="number" id="cfgRte" min="60" max="98" /></div>
+              <div class="field"><label>日尖峰波動 CV</label><input type="number" id="cfgCv" min="0.01" max="0.80" step="0.01" /></div>
+              <div class="field"><label>電池年衰減 (%)</label><input type="number" id="cfgDeg" min="0" max="10" step="0.1" /></div>
+              <div class="field"><label>儲能單價 (元/kWh)</label><input type="number" id="cfgCapexPerKwh" min="0" step="500" /></div>
+              <div class="field"><label>機電固定費 (萬元)</label><input type="number" id="cfgEpcFixedWan" min="0" step="10" /></div>
+              <div class="field"><label>每櫃邊際配電 (萬)</label><input type="number" id="cfgEpcPerCabWan" min="0" step="5" /></div>
+              <div class="field"><label>年維運保險 (萬元)</label><input type="number" id="cfgOmWan" min="0" step="1" /></div>
+              <div class="field"><label>ADR (元/kW/年)</label><input type="number" id="cfgAdrPerKw" min="0" step="50" /></div>
+              <div class="field"><label>即時備轉 (元/kW/年)</label><input type="number" id="cfgResPerKw" min="0" step="50" /></div>
             </div>
             <div class="field mb-0">
-              <label>ESCO 客戶分潤比例 <span class="hint">剩餘歸服務商</span></label>
+              <label>ESCO 客戶分潤比例</label>
               <div class="range-row">
-                <input type="range" id="cfgClientShare" min="0" max="50" step="1" value="15" oninput="recalc()" />
+                <input type="range" id="cfgClientShare" min="0" max="50" step="1" value="15" />
                 <span class="range-val" id="clientShareLabel">15%</span>
               </div>
             </div>
@@ -1075,51 +320,57 @@
       </div>
     </aside>
 
-    <!-- Right Column: Live Dashboard -->
+    <!-- Right Column: Dedicated Client ROI Dashboard -->
     <section class="results-column">
-      <!-- Print Header -->
       <div class="print-header">
-        <div style="display:flex;justify-content:space-between;align-items:flex-end;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;">
           <div>
-            <h2 style="margin:0;font-size:20px;color:#0c1f3d;" id="printSiteTitle">桃園客運龍潭站｜儲能應用效益評估摘要</h2>
-            <div style="font-size:11px;color:#475569;">馳諾瓦科技 Zerova Technologies｜軌道 B 帳單級參數估算報告</div>
+            <h2 style="margin:0;font-size:19px;color:#0c1f3d;" id="printSiteTitle">客戶專屬｜儲能效益評估摘要</h2>
+            <div style="font-size:11px;color:#475569;" id="printMetaLine">馳諾瓦科技 Zerova Technologies｜表後儲能與 ESCO 分潤初估報告</div>
           </div>
-          <div style="font-size:11px;color:#475569;" id="printDate"></div>
+          <div style="font-size:11px;color:#475569;text-align:right;" id="printDate"></div>
         </div>
       </div>
 
       <!-- Status Banner -->
       <div class="status-banner">
         <div class="status-left">
-          <span class="site-heading" id="resSiteName">桃園客運龍潭站</span>
-          <span class="badge badge-blue" id="resCredBadge">Lv.2 帳單級參數估算（12 個月完整）</span>
-          <span class="badge badge-green" id="resThresholdBadge">低於 800 kW 大戶門檻</span>
+          <span class="site-heading" id="resSiteName">—</span>
+          <span class="badge badge-blue" id="resCredBadge">—</span>
+          <span class="badge badge-green" id="resThresholdBadge">—</span>
           <span class="badge badge-warn hidden" id="resOverWarnBadge">未開 DLB・留意瞬時尖突</span>
+          <button type="button" class="btn hidden no-print" id="btnBackToEdit" style="margin-left:auto;">返回編輯參數</button>
         </div>
-        <div class="card-sub" id="resBasisSummary">年總用電 113.2 萬度｜尖峰佔比 28.1%｜基準年電費 683.7 萬元</div>
+        <div class="card-sub" id="resBasisSummary">—</div>
+        <div class="client-meta-strip hidden" id="clientMetaStrip"></div>
       </div>
 
-      <!-- Top 4 KPI Cards -->
+      <!-- Top 4 KPIs -->
       <div class="kpi-grid">
         <div class="kpi-card navy">
           <div class="kpi-label">建議儲能配置（甜蜜點）</div>
-          <div class="kpi-value" id="kpiConfig">5 櫃</div>
-          <div class="kpi-sub" id="kpiConfigSub">625 kW / 1,305 kWh（尖峰移轉 83.4%）</div>
+          <div class="kpi-value" id="kpiConfig">—</div>
+          <div class="kpi-sub" id="kpiConfigSub">—</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label" id="kpiRevLabel">四合一複合總效益 / 年</div>
-          <div class="kpi-value primary" id="kpiRev">338.3 萬</div>
-          <div class="kpi-sub" id="kpiRevSub">台電電費單減少 44.9% ＋ 聚合交易</div>
+          <div class="kpi-label" id="kpiRevLabel">年度複合總效益</div>
+          <div class="kpi-value primary" id="kpiRev">—</div>
+          <div class="kpi-sub" id="kpiRevSub">—</div>
         </div>
-        <div class="kpi-card green">
+        <div class="kpi-card green internal-only">
           <div class="kpi-label">整體年化 ROI / 簡單回收期</div>
-          <div class="kpi-value green" id="kpiRoi">18.7%</div>
-          <div class="kpi-sub" id="kpiRoiSub">回收期 5.34 年｜CAPEX 1,805 萬</div>
+          <div class="kpi-value green" id="kpiRoi">—</div>
+          <div class="kpi-sub" id="kpiRoiSub">—</div>
+        </div>
+        <div class="kpi-card green hidden" id="kpiClientBillCutCard">
+          <div class="kpi-label">預估台電電費單降幅</div>
+          <div class="kpi-value green" id="kpiBillCutVal">—</div>
+          <div class="kpi-sub" id="kpiBillCutSub">搭配尖離峰套利與契約優化</div>
         </div>
         <div class="kpi-card amber">
-          <div class="kpi-label" id="kpiClientLabel">客戶零出資年分潤（15%）</div>
-          <div class="kpi-value" id="kpiClient">50.7 萬</div>
-          <div class="kpi-sub" id="kpiClientSub">總電費實質降幅 7.4%｜零出資即享</div>
+          <div class="kpi-label" id="kpiClientLabel">客戶零出資年分潤</div>
+          <div class="kpi-value" id="kpiClient">—</div>
+          <div class="kpi-sub" id="kpiClientSub">—</div>
         </div>
       </div>
 
@@ -1127,76 +378,76 @@
       <div class="card">
         <div class="card-header">
           <h2 class="card-title">建議契約容量雙軌對照（點選可立即切換）</h2>
-          <span class="card-sub" id="ccMaxRef">依據最高需量 923 kW（夏月 923 / 非夏月 740 kW）推算</span>
+          <span class="card-sub" id="ccMaxRef">—</span>
         </div>
         <div class="cc-grid">
-          <div class="cc-box active" id="ccCardAgg" onclick="selectQuickContract(stateQuick.aggCc)">
+          <div class="cc-box active" id="ccCardAgg">
             <div class="cc-head">
               <div>
-                <div class="card-sub" style="font-weight:700;">積極降載方案（推薦搭配 DLB）</div>
-                <div class="cc-kw text-blue" id="ccAggKw">600 kW</div>
+                <div class="card-sub" style="font-weight:700;">積極降載方案（建議搭配 DLB）</div>
+                <div class="cc-kw text-blue" id="ccAggKw">—</div>
               </div>
-              <span class="badge badge-green" id="ccAggBadge">避開 800 kW 門檻</span>
+              <span class="badge badge-green" id="ccAggBadge">—</span>
             </div>
-            <div style="font-size:11.5px;color:var(--text-muted);" id="ccAggNote">需搭配 DS240 動態限流防止尖峰尾段瞬時超約</div>
+            <div style="font-size:11.5px;color:var(--text-muted);" id="ccAggNote">—</div>
             <div class="cc-metrics">
-              <div><span>基本電費年省</span><strong id="ccAggSave">57.5 萬</strong></div>
-              <div><span>年化複合效益</span><strong id="ccAggTot">338.3 萬</strong></div>
-              <div><span>年化 ROI / 回收</span><strong id="ccAggRoi">18.7% / 5.34 年</strong></div>
-              <div><span>客戶年分潤</span><strong id="ccAggClient">50.7 萬</strong></div>
+              <div><span>基本電費年省</span><strong id="ccAggSave">—</strong></div>
+              <div><span>年化總效益</span><strong id="ccAggTot">—</strong></div>
+              <div class="internal-only"><span>年化 ROI / 回收</span><strong id="ccAggRoi">—</strong></div>
+              <div><span>客戶年分潤</span><strong id="ccAggClient">—</strong></div>
             </div>
           </div>
 
-          <div class="cc-box" id="ccCardCon" onclick="selectQuickContract(stateQuick.conCc)">
+          <div class="cc-box" id="ccCardCon">
             <div class="cc-head">
               <div>
                 <div class="card-sub" style="font-weight:700;">穩健裕度方案（低超約風險）</div>
-                <div class="cc-kw" id="ccConKw">800 kW</div>
+                <div class="cc-kw" id="ccConKw">—</div>
               </div>
-              <span class="badge badge-blue" id="ccConBadge">免限流裕度充沛</span>
+              <span class="badge badge-blue" id="ccConBadge">—</span>
             </div>
-            <div style="font-size:11.5px;color:var(--text-muted);" id="ccConNote">保留較高契約緩衝，減少充電樁尾段降載頻率</div>
+            <div style="font-size:11.5px;color:var(--text-muted);" id="ccConNote">—</div>
             <div class="cc-metrics">
-              <div><span>基本電費年省</span><strong id="ccConSave">48.7 萬</strong></div>
-              <div><span>年化複合效益</span><strong id="ccConTot">329.4 萬</strong></div>
-              <div><span>年化 ROI / 回收</span><strong id="ccConRoi">18.3% / 5.48 年</strong></div>
-              <div><span>客戶年分潤</span><strong id="ccConClient">49.4 萬</strong></div>
+              <div><span>基本電費年省</span><strong id="ccConSave">—</strong></div>
+              <div><span>年化總效益</span><strong id="ccConTot">—</strong></div>
+              <div class="internal-only"><span>年化 ROI / 回收</span><strong id="ccConRoi">—</strong></div>
+              <div><span>客戶年分潤</span><strong id="ccConClient">—</strong></div>
             </div>
           </div>
         </div>
-        <div id="ccRiskNote" class="callout callout-blue">
+        <div class="callout callout-blue">
           <div>
-            <strong>送審提醒：</strong>帳單級參數（軌道 B）無法偵測單一 15 分鐘尖峰尾段 SOC 見底造成的瞬時尖突（例如龍潭站實測五櫃曾於尖峰尾段出現 683 kW 單點）。正式向台電送審調降契約前，建議補匯入近一年 15 分鐘需量 CSV 覆核。
+            <strong>送審提醒：</strong>帳單級參數無法偵測單一 15 分鐘尖峰尾段因儲能放空導致的瞬時尖突。正式向台電申請調降契約容量前，建議補匯入近一年 15 分鐘需量資料（CSV）完成覆核。
           </div>
         </div>
       </div>
 
-      <!-- Charts Row: Revenue Breakdown + Cabinet Sizing Combo Chart -->
+      <!-- Charts Row -->
       <div class="charts-2">
         <div class="card mb-0">
           <div class="card-header">
             <h2 class="card-title green">複合收益結構</h2>
-            <span class="badge badge-green" id="revTotalBadge">338.3 萬元 / 年</span>
+            <span class="badge badge-green" id="revTotalBadge">—</span>
           </div>
           <div class="svg-box" id="chartRevenue"></div>
-          <div class="card-sub mt-2" id="revFootnote">註：依季節分流 CV=0.20 常態截斷模型計算（DoD 90%、RTE 88%）；ADR 與表後即時備轉屬聚合市場保守推估值。</div>
+          <div class="card-sub mt-2" id="revFootnote">—</div>
         </div>
 
         <div class="card mb-0">
           <div class="card-header">
-            <h2 class="card-title">1–8 櫃自動尋優（收益與 ROI）</h2>
-            <span class="card-sub">★ 為最高 ROI 甜蜜點</span>
+            <h2 class="card-title" id="sizingChartTitle">多櫃數自動尋優（收益與 ROI）</h2>
+            <span class="card-sub">★ 為推薦甜蜜點</span>
           </div>
           <div class="svg-box" id="chartSizing"></div>
-          <div class="card-sub mt-2">點擊下方表格列可手動鎖定試算櫃數，即時檢視各項財務變化。</div>
+          <div class="card-sub mt-2">點擊下方表格列即可手動鎖定配置櫃數，即時更新報表。</div>
         </div>
       </div>
 
       <!-- Cabinet Sizing Table -->
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">儲能櫃數自動掃描對照表（1–8 櫃）</h2>
-          <span class="card-sub" id="sizingSub">以目前目標契約 600 kW 計算</span>
+          <h2 class="card-title">儲能配置自動掃描對照表</h2>
+          <span class="card-sub" id="sizingSub">—</span>
         </div>
         <div class="data-table-wrap">
           <table class="data-table">
@@ -1208,7 +459,7 @@
                 <th class="internal-only">總投資 CAPEX</th>
                 <th>年度總效益</th>
                 <th class="internal-only">年化 ROI</th>
-                <th>回收期</th>
+                <th class="internal-only">簡單回收期</th>
                 <th>判定</th>
               </tr>
             </thead>
@@ -1220,8 +471,8 @@
       <!-- Bill Before / After & ESCO Split Table -->
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">儲能前後電費單級對照與 ESCO 分潤</h2>
-          <span class="card-sub" id="billHeaderMeta">5 櫃 625 kW / 1,305 kWh｜契約 1,900 → 600 kW</span>
+          <h2 class="card-title">儲能前後電費對照與合作效益</h2>
+          <span class="card-sub" id="billHeaderMeta">—</span>
         </div>
         <div class="data-table-wrap">
           <table class="data-table">
@@ -1252,12 +503,12 @@
         </div>
       </div>
 
-      <!-- 10-Year Cashflow & Sensitivity -->
+      <!-- Cashflow & Sensitivity -->
       <div class="charts-2">
         <div class="card mb-0">
           <div class="card-header">
-            <h2 class="card-title">10 年累計現金流推估（含電池衰減）</h2>
-            <span class="card-sub" id="cfSub">年衰減 2.5%</span>
+            <h2 class="card-title">10 年累計效益推估（含電池衰減）</h2>
+            <span class="card-sub" id="cfSub">—</span>
           </div>
           <div class="svg-box" id="chartCashflow"></div>
           <div class="card-sub mt-2" id="cfFootnote">—</div>
@@ -1269,9 +520,9 @@
             <span class="card-sub">反映帳單估算不確定性</span>
           </div>
           <div class="sens-grid" id="sensitivityGrid"></div>
-          <div class="callout callout-blue mt-2" style="margin-top:12px;">
+          <div class="callout callout-blue" style="margin-top:12px;">
             <div>
-              <strong>參數來源檢核：</strong>若僅填寫 1 期帳單，建議重點核對「尖峰用電度數」；以龍潭站實測為例，2 月（春節 15 工作日）單月推估偏低，補齊夏月＋非夏月各至少 1 期可顯著縮小誤差。
+              <strong>參數來源檢核：</strong>若僅填寫 1 期帳單，建議重點核對「尖峰用電度數」；例如 2 月適逢農曆春節連假、工作日明顯偏少，單月年化易產生偏差，建議至少補齊夏月與非夏月各 1 期帳單。
             </div>
           </div>
           <div id="transformerCheck" class="mt-2"></div>
@@ -1280,10 +531,10 @@
 
       <!-- Built-in Tariff Reference -->
       <details class="accordion" style="margin-top:16px;">
-        <summary>檢視目前內建台電費率表與計算公式說明</summary>
+        <summary>檢視目前套用之台電電價表與估算說明</summary>
         <div class="acc-body">
           <div class="data-table-wrap">
-            <table class="data-table" id="tariffRefTable">
+            <table class="data-table">
               <thead>
                 <tr>
                   <th>費率項目（含 5% 營業稅）</th>
@@ -1296,10 +547,10 @@
             </table>
           </div>
           <div style="font-size:11.5px;color:var(--text-soft);margin-top:10px;line-height:1.6;">
-            <strong>• TOU 季節分流 CV 常態截斷模型：</strong>分別計算夏月（85 工作日）與非夏月（165 工作日）之日均尖峰電量 <code>μ</code>，並套用經驗變異係數 <code>CV</code>（預設 0.20）計算期望日放電量 <code>E[min(X, Cap_AC)]</code>，其中 <code>Cap_AC = 總容量 × DoD × √RTE</code>；淨價差計入充電損耗：<code>P_尖 − P_離 / RTE</code>。<br />
-            <strong>• CC 基本電費節省：</strong><code>(4 × 夏月基本單價 + 8 × 非夏月基本單價) × (原契約 − 目標契約)</code>。<br />
-            <strong>• 龍潭站實績驗證參考：</strong>以龍潭站 12 個月彙總數值代入本原型（5 櫃、CV=0.20），算出 TOU 淨節費約 <strong>224.5 萬/年</strong>，與 35,040 筆 15 分鐘 CSV 模擬（225.8 萬/年）偏差僅約 <strong>-0.55%</strong>。<br />
-            <strong>• 預留擴充說明：</strong>一般高壓二／三段式電價目前可透過「自訂費率」輸入；未來部署後端 API 時，建議將 <code>backend_config</code> 單價與 ESCO 成本參數移至伺服器端保護。
+            <strong>• 計算架構：</strong>採季節分流工作日均尖峰量常態截斷模型，同時納入充放電往返損耗（RTE）與基本電費降載差額。<br />
+            <strong>• 檔案分離架構：</strong>計算公式獨立於 <code>assets/calc-engine.js</code>，電價、範本與預設參數獨立於 <code>data/*.json</code>，<code>index.html</code> 不包含計算公式。<br />
+            <strong>• GitHub Pages 資安提醒：</strong>靜態網頁無法對開發者工具完全隱藏前端檔案；建議公開 repo 僅放參考預設值，實際核定單價改由「匯入本機參數 JSON」載入（僅存於當前瀏覽器 <code>localStorage</code>，不上傳雲端）。<br />
+            <strong>• 一般高壓二／三段式電價：</strong>可先選擇「自訂費率」手動輸入各時段單價，或直接於 <code>data/tariffs.json</code> 擴充費率表。
           </div>
         </div>
       </details>
@@ -1307,1175 +558,14 @@
   </main>
 
   <footer class="footer-note">
-    <span>© 2026 馳諾瓦科技 Zerova Technologies｜儲能效益評估互動式原型（GitHub Pages 單檔免建置版）</span>
-    <span>本試算屬 Lv.2 帳單級初估參考，最終投資條件與契約變更以 15 分鐘需量覆核及正式合約為準。</span>
+    <span>© 2026 馳諾瓦科技 Zerova Technologies｜表後儲能效益評估通用版</span>
+    <span>本試算結果屬帳單級初估參考，最終投資條件、併網審查與契約調整以正式合約及 15 分鐘需量覆核為準。</span>
   </footer>
 
   <div class="toast" id="toast"></div>
 
-  <script>
-    // =========================================================
-    // 1. Constants, Taipower EV Tariff & Station Presets
-    // =========================================================
-    const WORKDAYS_BY_MONTH = {
-      1: 21, 2: 15, 3: 22, 4: 22, 5: 20,
-      6: 21, 7: 23, 8: 21, 9: 20,
-      10: 22, 11: 21, 12: 22
-    };
-    const DAYS_BY_MONTH = {
-      1: 31, 2: 28, 3: 31, 4: 30, 5: 31,
-      6: 30, 7: 31, 8: 31, 9: 30,
-      10: 31, 11: 30, 12: 31
-    };
-    const SUMMER_MONTHS = [6, 7, 8, 9];
-    const TOTAL_SUMMER_WD = 85;
-    const TOTAL_NONSUMMER_WD = 165;
-    const TOTAL_SUMMER_DAYS = 122;
-    const TOTAL_NONSUMMER_DAYS = 243;
-
-    const TARIFFS = {
-      EV_HV_2TIER: {
-        label: '高壓電動車充換電電價（低壓 95 折）',
-        pkS: 12.47 * 0.95,
-        offS: 3.05 * 0.95,
-        pkNS: 12.14 * 0.95,
-        offNS: 2.90 * 0.95,
-        basicS: 47.20 * 0.95,
-        basicNS: 34.60 * 0.95,
-        meterFee: 262.50 * 0.95
-      },
-      EV_LV_2TIER: {
-        label: '低壓電動車充換電電價（表定 100%）',
-        pkS: 12.47,
-        offS: 3.05,
-        pkNS: 12.14,
-        offNS: 2.90,
-        basicS: 47.20,
-        basicNS: 34.60,
-        meterFee: 262.50
-      }
-    };
-
-    const LONGTAN_MONTHLY = [
-      { m: 1, pk: 21133, off: 55638, max: 622 },
-      { m: 2, pk: 15832, off: 46837, max: 566 },
-      { m: 3, pk: 24555, off: 55876, max: 545 },
-      { m: 4, pk: 27374, off: 55490, max: 648 },
-      { m: 5, pk: 27306, off: 62976, max: 730 },
-      { m: 6, pk: 26664, off: 64942, max: 634 },
-      { m: 7, pk: 29586, off: 66708, max: 923 },
-      { m: 8, pk: 27726, off: 74346, max: 832 },
-      { m: 9, pk: 31392, off: 95254, max: 734 },
-      { m: 10, pk: 32818, off: 89542, max: 675 },
-      { m: 11, pk: 28174, off: 84396, max: 740 },
-      { m: 12, pk: 25833, off: 61832, max: 715 }
-    ];
-
-    const PRESETS = {
-      longtan: {
-        siteName: '桃園客運龍潭站',
-        tariffType: 'EV_HV_2TIER',
-        currentContractKw: 1900,
-        summerMonths: 4,
-        nonsummerMonths: 8,
-        summerPeakKwh: 115368,
-        summerOffpeakKwh: 301249,
-        summerMaxKw: 923,
-        nonsummerPeakKwh: 203025,
-        nonsummerOffpeakKwh: 512586,
-        nonsummerMaxKw: 740,
-        hasDlb: true,
-        includeAncillary: true,
-        targetContractKw: 600,
-        cabinetSelect: 'auto',
-        chargerCount: 10,
-        chargerRatedKw: 240,
-        transformerKva: 2500,
-        overContractFeeYr: 0,
-        growthPct: 100,
-        actualBillNtd: 6836631,
-        singleMonth: 7,
-        singlePeakKwh: 29586,
-        singleOffpeakKwh: 66708,
-        singleMaxKw: 923,
-        monthly: LONGTAN_MONTHLY.map(r => ({ ...r }))
-      },
-      daxi: {
-        siteName: '桃園客運大溪站（範本）',
-        tariffType: 'EV_HV_2TIER',
-        currentContractKw: 1700,
-        summerMonths: 4,
-        nonsummerMonths: 8,
-        summerPeakKwh: Math.round(908000 * 0.285 * 85 / 250),
-        summerOffpeakKwh: Math.round(908000 * 0.715 * 4 / 12),
-        summerMaxKw: 994,
-        nonsummerPeakKwh: Math.round(908000 * 0.285 * 165 / 250),
-        nonsummerOffpeakKwh: Math.round(908000 * 0.715 * 8 / 12),
-        nonsummerMaxKw: 885,
-        hasDlb: true,
-        includeAncillary: true,
-        targetContractKw: 600,
-        cabinetSelect: 'auto',
-        chargerCount: 9,
-        chargerRatedKw: 240,
-        transformerKva: 2500,
-        overContractFeeYr: 0,
-        growthPct: 100,
-        actualBillNtd: 5589370,
-        singleMonth: 9,
-        singlePeakKwh: 23000,
-        singleOffpeakKwh: 55000,
-        singleMaxKw: 994,
-        monthly: Array.from({ length: 12 }, (_, idx) => {
-          const m = idx + 1;
-          const isS = SUMMER_MONTHS.includes(m);
-          return {
-            m,
-            pk: Math.round((908000 * 0.285) * (WORKDAYS_BY_MONTH[m] / 250)),
-            off: Math.round((908000 * 0.715) / 12),
-            max: isS ? (m === 9 ? 994 : 652) : (m === 5 ? 885 : 632)
-          };
-        })
-      },
-      blank: {
-        siteName: '新評估案場',
-        tariffType: 'EV_HV_2TIER',
-        currentContractKw: 1000,
-        summerMonths: 4,
-        nonsummerMonths: 8,
-        summerPeakKwh: 0,
-        summerOffpeakKwh: 0,
-        summerMaxKw: 0,
-        nonsummerPeakKwh: 0,
-        nonsummerOffpeakKwh: 0,
-        nonsummerMaxKw: 0,
-        hasDlb: true,
-        includeAncillary: true,
-        targetContractKw: 600,
-        cabinetSelect: 'auto',
-        chargerCount: 0,
-        chargerRatedKw: 240,
-        transformerKva: 0,
-        overContractFeeYr: 0,
-        growthPct: 100,
-        actualBillNtd: '',
-        singleMonth: 7,
-        singlePeakKwh: 0,
-        singleOffpeakKwh: 0,
-        singleMaxKw: 0,
-        monthly: Array.from({ length: 12 }, (_, idx) => ({ m: idx + 1, pk: '', off: '', max: '' }))
-      }
-    };
-
-    let inputMode = 'seasonal';
-    let monthlyState = LONGTAN_MONTHLY.map(r => ({ ...r }));
-    let stateQuick = { aggCc: 600, conCc: 800 };
-
-    // =========================================================
-    // 2. Math Helpers (Exact Normal CDF/PDF via erf approx)
-    // =========================================================
-    function erf(x) {
-      const sign = x >= 0 ? 1 : -1;
-      const ax = Math.abs(x);
-      const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741;
-      const a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;
-      const t = 1.0 / (1.0 + p * ax);
-      const y = 1.0 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-ax * ax);
-      return sign * y;
-    }
-    function normCdf(z) {
-      return 0.5 * (1.0 + erf(z / Math.SQRT2));
-    }
-    function normPdf(z) {
-      return Math.exp(-0.5 * z * z) / Math.sqrt(2.0 * Math.PI);
-    }
-    function expectedCapped(cap, mu, cv) {
-      if (mu <= 0 || cap <= 0) return 0;
-      const sigma = mu * cv;
-      if (sigma < 1e-6) return Math.min(cap, mu);
-      const z = (cap - mu) / sigma;
-      return mu * normCdf(z) - sigma * normPdf(z) + cap * (1 - normCdf(z));
-    }
-
-    function fmtNum(n, d = 0) {
-      if (!isFinite(n)) return '—';
-      return n.toLocaleString('zh-TW', { minimumFractionDigits: d, maximumFractionDigits: d });
-    }
-    function fmtWan(ntd, d = 1) {
-      if (!isFinite(ntd)) return '—';
-      return (ntd / 10000).toLocaleString('zh-TW', { minimumFractionDigits: d, maximumFractionDigits: d }) + ' 萬';
-    }
-    function fmtNtd(ntd) {
-      if (!isFinite(ntd)) return '—';
-      const rounded = Math.round(ntd);
-      return (rounded < 0 ? '-$' : '$') + Math.abs(rounded).toLocaleString('zh-TW');
-    }
-    function numVal(id, fallback = 0) {
-      const el = document.getElementById(id);
-      if (!el || el.value === '') return fallback;
-      const v = parseFloat(el.value);
-      return isFinite(v) ? v : fallback;
-    }
-    function toast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.add('show');
-      clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.remove('show'), 2600);
-    }
-
-    // =========================================================
-    // 3. UI Controls & Preset Loading
-    // =========================================================
-    function initMonthlyTable() {
-      const tbody = document.getElementById('monthlyTableBody');
-      tbody.innerHTML = monthlyState.map((r, i) => {
-        const isS = SUMMER_MONTHS.includes(r.m);
-        return `
-          <tr class="${isS ? 'summer-row' : ''}">
-            <td style="font-weight:700;color:${isS ? 'var(--warn)' : 'var(--primary)'};">${r.m}月${isS ? '*' : ''}</td>
-            <td><input type="number" min="0" value="${r.pk}" oninput="updateMonthly(${i},'pk',this.value)" /></td>
-            <td><input type="number" min="0" value="${r.off}" oninput="updateMonthly(${i},'off',this.value)" /></td>
-            <td><input type="number" min="0" value="${r.max}" oninput="updateMonthly(${i},'max',this.value)" /></td>
-          </tr>
-        `;
-      }).join('');
-    }
-    function updateMonthly(idx, key, val) {
-      monthlyState[idx][key] = val === '' ? '' : Number(val);
-      recalc();
-    }
-    function togglePasteBox() {
-      document.getElementById('pasteBox').classList.toggle('hidden');
-    }
-    function parseExcelPaste() {
-      const raw = document.getElementById('excelPasteArea').value.trim();
-      if (!raw) return toast('請先貼上資料');
-      const lines = raw.split(/\r?\n/).filter(l => l.trim());
-      let applied = 0;
-      lines.forEach(line => {
-        const rawCols = line.includes('\t') ? line.trim().split('\t') : line.trim().split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/);
-        const parts = rawCols.map(s => s.replace(/[^\d.]/g, ''));
-        if (parts.length >= 4) {
-          const m = Math.round(Number(parts[0]));
-          if (m >= 1 && m <= 12) {
-            monthlyState[m - 1] = {
-              m,
-              pk: Number(parts[1]) || 0,
-              off: Number(parts[2]) || 0,
-              max: Number(parts[3]) || 0
-            };
-            applied++;
-          }
-        }
-      });
-      if (applied > 0) {
-        initMonthlyTable();
-        togglePasteBox();
-        recalc();
-        toast(`已匯入 ${applied} 個月份資料`);
-      } else {
-        toast('無法辨識格式，請確認為「月份 尖峰 離峰 需量」');
-      }
-    }
-
-    function setInputMode(mode) {
-      inputMode = mode;
-      ['seasonal', 'single', 'monthly12'].forEach(k => {
-        document.getElementById('tab' + k.charAt(0).toUpperCase() + k.slice(1)).classList.toggle('active', k === mode);
-        document.getElementById('panel' + k.charAt(0).toUpperCase() + k.slice(1)).classList.toggle('hidden', k !== mode);
-      });
-      if (mode === 'monthly12') initMonthlyTable();
-      recalc();
-    }
-
-    function onTariffChange() {
-      const t = document.getElementById('tariffType').value;
-      document.getElementById('customTariffBox').classList.toggle('hidden', t !== 'CUSTOM');
-      recalc();
-    }
-
-    function onContractChange() {
-      const cur = Math.max(400, numVal('currentContractKw', 1900));
-      const rng = document.getElementById('targetContractRange');
-      rng.max = cur;
-      if (Number(rng.value) > cur) rng.value = cur;
-      document.getElementById('targetContractLabel').textContent = fmtNum(Number(rng.value)) + ' kW';
-      recalc();
-    }
-
-    function syncContractFromRange(v) {
-      document.getElementById('targetContractLabel').textContent = fmtNum(Number(v)) + ' kW';
-      recalc();
-    }
-
-    function selectQuickContract(cc) {
-      const cur = numVal('currentContractKw', 1900);
-      const val = Math.min(cur, Math.max(400, cc));
-      document.getElementById('targetContractRange').value = val;
-      document.getElementById('targetContractLabel').textContent = fmtNum(val) + ' kW';
-      recalc();
-    }
-
-    function selectCabinet(n) {
-      document.getElementById('cabinetSelect').value = String(n);
-      recalc();
-    }
-
-    function toggleAudienceMode() {
-      const isExt = document.body.classList.toggle('external-mode');
-      const btn = document.getElementById('btnModeToggle');
-      btn.textContent = isExt ? '外部客戶版' : '內部業務版';
-      btn.classList.toggle('active', isExt);
-      recalc();
-    }
-
-    function toggleTheme() {
-      const root = document.documentElement;
-      const isDark = root.getAttribute('data-theme') === 'dark';
-      root.setAttribute('data-theme', isDark ? 'light' : 'dark');
-      document.getElementById('btnTheme').textContent = isDark ? '🌙 深色' : '☀️ 淺色';
-      recalc();
-    }
-
-    function loadPreset(key) {
-      const p = PRESETS[key];
-      if (!p) return;
-      document.getElementById('btnPresetLongtan').classList.toggle('active', key === 'longtan');
-      document.getElementById('btnPresetDaxi').classList.toggle('active', key === 'daxi');
-      document.getElementById('btnClear').classList.toggle('active', key === 'blank');
-
-      document.getElementById('siteName').value = p.siteName;
-      document.getElementById('tariffType').value = p.tariffType;
-      document.getElementById('customTariffBox').classList.toggle('hidden', p.tariffType !== 'CUSTOM');
-      document.getElementById('currentContractKw').value = p.currentContractKw;
-      document.getElementById('summerMonths').value = p.summerMonths;
-      document.getElementById('nonsummerMonths').value = p.nonsummerMonths;
-      document.getElementById('summerPeakKwh').value = p.summerPeakKwh;
-      document.getElementById('summerOffpeakKwh').value = p.summerOffpeakKwh;
-      document.getElementById('summerMaxKw').value = p.summerMaxKw;
-      document.getElementById('nonsummerPeakKwh').value = p.nonsummerPeakKwh;
-      document.getElementById('nonsummerOffpeakKwh').value = p.nonsummerOffpeakKwh;
-      document.getElementById('nonsummerMaxKw').value = p.nonsummerMaxKw;
-      document.getElementById('hasDlb').checked = p.hasDlb;
-      document.getElementById('includeAncillary').checked = p.includeAncillary;
-      document.getElementById('targetContractRange').max = Math.max(400, p.currentContractKw);
-      document.getElementById('targetContractRange').value = Math.min(p.currentContractKw, p.targetContractKw);
-      document.getElementById('targetContractLabel').textContent = fmtNum(Math.min(p.currentContractKw, p.targetContractKw)) + ' kW';
-      document.getElementById('cabinetSelect').value = p.cabinetSelect;
-      document.getElementById('chargerCount').value = p.chargerCount;
-      document.getElementById('chargerRatedKw').value = p.chargerRatedKw;
-      document.getElementById('transformerKva').value = p.transformerKva;
-      document.getElementById('overContractFeeYr').value = p.overContractFeeYr;
-      document.getElementById('growthRange').value = p.growthPct;
-      document.getElementById('actualBillNtd').value = p.actualBillNtd;
-      document.getElementById('singleMonth').value = p.singleMonth;
-      document.getElementById('singlePeakKwh').value = p.singlePeakKwh;
-      document.getElementById('singleOffpeakKwh').value = p.singleOffpeakKwh;
-      document.getElementById('singleMaxKw').value = p.singleMaxKw;
-      monthlyState = p.monthly.map(r => ({ ...r }));
-      initMonthlyTable();
-      recalc();
-      if (key !== 'longtan') toast(`已載入：${p.siteName}`);
-    }
-
-    function exportJson() {
-      const payload = {
-        meta: { tool: 'ZEROVA_BESS_ROI_TRACK_B', exportedAt: new Date().toISOString(), inputMode },
-        site_input_required: {
-          site_name: document.getElementById('siteName').value,
-          tariff_type: document.getElementById('tariffType').value,
-          current_contract_kw: numVal('currentContractKw'),
-          target_contract_kw: numVal('targetContractRange'),
-          summer_months: numVal('summerMonths'),
-          nonsummer_months: numVal('nonsummerMonths'),
-          summer_peak_kwh: numVal('summerPeakKwh'),
-          summer_offpeak_kwh: numVal('summerOffpeakKwh'),
-          summer_max_demand_kw: numVal('summerMaxKw'),
-          nonsummer_peak_kwh: numVal('nonsummerPeakKwh'),
-          nonsummer_offpeak_kwh: numVal('nonsummerOffpeakKwh'),
-          nonsummer_max_demand_kw: numVal('nonsummerMaxKw'),
-          has_dlb: document.getElementById('hasDlb').checked,
-          include_ancillary: document.getElementById('includeAncillary').checked
-        },
-        site_input_optional: {
-          charger_count: numVal('chargerCount'),
-          charger_rated_kw: numVal('chargerRatedKw'),
-          transformer_kva: numVal('transformerKva'),
-          over_contract_fee_yr: numVal('overContractFeeYr'),
-          load_growth_factor: numVal('growthRange') / 100,
-          actual_annual_bill_ntd: document.getElementById('actualBillNtd').value ? numVal('actualBillNtd') : null
-        },
-        backend_config: getConfig()
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `${(payload.site_input_required.site_name || 'site').replace(/\s+/g, '_')}_ROI_params.json`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-      toast('已匯出案場 JSON 參數檔');
-    }
-
-    function importJson(ev) {
-      const f = ev.target.files[0];
-      if (!f) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const data = JSON.parse(reader.result);
-          const req = data.site_input_required || {};
-          const opt = data.site_input_optional || {};
-          const cfg = data.backend_config || {};
-          if (req.site_name !== undefined) document.getElementById('siteName').value = req.site_name;
-          if (req.tariff_type) { document.getElementById('tariffType').value = req.tariff_type; onTariffChange(); }
-          if (req.current_contract_kw !== undefined) document.getElementById('currentContractKw').value = req.current_contract_kw;
-          if (req.summer_months !== undefined) document.getElementById('summerMonths').value = req.summer_months;
-          if (req.nonsummer_months !== undefined) document.getElementById('nonsummerMonths').value = req.nonsummer_months;
-          if (req.summer_peak_kwh !== undefined) document.getElementById('summerPeakKwh').value = req.summer_peak_kwh;
-          if (req.summer_offpeak_kwh !== undefined) document.getElementById('summerOffpeakKwh').value = req.summer_offpeak_kwh;
-          if (req.summer_max_demand_kw !== undefined) document.getElementById('summerMaxKw').value = req.summer_max_demand_kw;
-          if (req.nonsummer_peak_kwh !== undefined) document.getElementById('nonsummerPeakKwh').value = req.nonsummer_peak_kwh;
-          if (req.nonsummer_offpeak_kwh !== undefined) document.getElementById('nonsummerOffpeakKwh').value = req.nonsummer_offpeak_kwh;
-          if (req.nonsummer_max_demand_kw !== undefined) document.getElementById('nonsummerMaxKw').value = req.nonsummer_max_demand_kw;
-          if (req.has_dlb !== undefined) document.getElementById('hasDlb').checked = req.has_dlb;
-          if (req.include_ancillary !== undefined) document.getElementById('includeAncillary').checked = req.include_ancillary;
-          if (req.target_contract_kw !== undefined) {
-            document.getElementById('targetContractRange').max = Math.max(400, numVal('currentContractKw', 1900));
-            document.getElementById('targetContractRange').value = req.target_contract_kw;
-            document.getElementById('targetContractLabel').textContent = fmtNum(req.target_contract_kw) + ' kW';
-          }
-          if (opt.charger_count !== undefined) document.getElementById('chargerCount').value = opt.charger_count;
-          if (opt.charger_rated_kw !== undefined) document.getElementById('chargerRatedKw').value = opt.charger_rated_kw;
-          if (opt.transformer_kva !== undefined) document.getElementById('transformerKva').value = opt.transformer_kva;
-          if (opt.over_contract_fee_yr !== undefined) document.getElementById('overContractFeeYr').value = opt.over_contract_fee_yr;
-          if (opt.load_growth_factor !== undefined) document.getElementById('growthRange').value = Math.round(opt.load_growth_factor * 100);
-          if (opt.actual_annual_bill_ntd !== undefined) document.getElementById('actualBillNtd').value = opt.actual_annual_bill_ntd ?? '';
-          if (cfg.unitKw) document.getElementById('cfgUnitKw').value = cfg.unitKw;
-          if (cfg.unitKwh) document.getElementById('cfgUnitKwh').value = cfg.unitKwh;
-          if (cfg.dodPct) document.getElementById('cfgDod').value = cfg.dodPct;
-          if (cfg.rtePct) document.getElementById('cfgRte').value = cfg.rtePct;
-          if (cfg.cv !== undefined) document.getElementById('cfgCv').value = cfg.cv;
-          if (cfg.degPct !== undefined) document.getElementById('cfgDeg').value = cfg.degPct;
-          if (cfg.capexPerKwh !== undefined) document.getElementById('cfgCapexPerKwh').value = cfg.capexPerKwh;
-          if (cfg.epcFixed !== undefined) document.getElementById('cfgEpcFixedWan').value = cfg.epcFixed / 10000;
-          if (cfg.epcPerCab !== undefined) document.getElementById('cfgEpcPerCabWan').value = cfg.epcPerCab / 10000;
-          if (cfg.omYr !== undefined) document.getElementById('cfgOmWan').value = cfg.omYr / 10000;
-          if (cfg.adrPerKw !== undefined) document.getElementById('cfgAdrPerKw').value = cfg.adrPerKw;
-          if (cfg.resPerKw !== undefined) document.getElementById('cfgResPerKw').value = cfg.resPerKw;
-          if (cfg.clientShare !== undefined) document.getElementById('cfgClientShare').value = Math.round(cfg.clientShare * 100);
-          setInputMode('seasonal');
-          toast('已成功匯入 JSON 參數');
-        } catch (err) {
-          toast('JSON 解析失敗，請檢查檔案格式');
-        }
-      };
-      reader.readAsText(f);
-      ev.target.value = '';
-    }
-
-    // =========================================================
-    // 4. Core Calculation Engine
-    // =========================================================
-    function getTariff() {
-      const type = document.getElementById('tariffType').value;
-      if (type === 'CUSTOM') {
-        return {
-          label: '自訂費率（手動輸入）',
-          pkS: numVal('cPkS', 11.85),
-          offS: numVal('cOffS', 2.90),
-          pkNS: numVal('cPkNS', 11.53),
-          offNS: numVal('cOffNS', 2.76),
-          basicS: numVal('cBasS', 44.84),
-          basicNS: numVal('cBasNS', 32.87),
-          meterFee: 249.375
-        };
-      }
-      return TARIFFS[type];
-    }
-
-    function getConfig() {
-      return {
-        unitKw: Math.max(10, numVal('cfgUnitKw', 125)),
-        unitKwh: Math.max(10, numVal('cfgUnitKwh', 261)),
-        dodPct: Math.min(100, Math.max(50, numVal('cfgDod', 90))),
-        rtePct: Math.min(98, Math.max(60, numVal('cfgRte', 88))),
-        cv: Math.min(0.8, Math.max(0.01, numVal('cfgCv', 0.20))),
-        degPct: Math.max(0, numVal('cfgDeg', 2.5)),
-        capexPerKwh: Math.max(0, numVal('cfgCapexPerKwh', 10000)),
-        epcFixed: Math.max(0, numVal('cfgEpcFixedWan', 500)) * 10000,
-        epcPerCab: Math.max(0, numVal('cfgEpcPerCabWan', 0)) * 10000,
-        omYr: Math.max(0, numVal('cfgOmWan', 0)) * 10000,
-        adrPerKw: Math.max(0, numVal('cfgAdrPerKw', 400)),
-        resPerKw: Math.max(0, numVal('cfgResPerKw', 500)),
-        clientShare: Math.min(0.5, Math.max(0, numVal('cfgClientShare', 15) / 100))
-      };
-    }
-
-    function getAnnualizedDemand() {
-      const growth = numVal('growthRange', 100) / 100;
-      let sPk = 0, sOff = 0, nsPk = 0, nsOff = 0, sMax = 0, nsMax = 0;
-      let credText = 'Lv.2 帳單級參數估算';
-      let credBadgeClass = 'badge-blue';
-      let alertHtml = '';
-
-      if (inputMode === 'seasonal') {
-        const sm = Math.max(0, Math.min(4, numVal('summerMonths', 4)));
-        const nsm = Math.max(0, Math.min(8, numVal('nonsummerMonths', 8)));
-        const rawSPk = numVal('summerPeakKwh', 0);
-        const rawSOff = numVal('summerOffpeakKwh', 0);
-        const rawNsPk = numVal('nonsummerPeakKwh', 0);
-        const rawNsOff = numVal('nonsummerOffpeakKwh', 0);
-        sMax = numVal('summerMaxKw', 0);
-        nsMax = numVal('nonsummerMaxKw', 0);
-
-        if (sm > 0 && nsm > 0) {
-          sPk = rawSPk * (4 / sm);
-          sOff = rawSOff * (4 / sm);
-          nsPk = rawNsPk * (8 / nsm);
-          nsOff = rawNsOff * (8 / nsm);
-          credText = (sm === 4 && nsm === 8) ? 'Lv.2 帳單級估算（12 個月完整）' : `Lv.2 帳單級估算（${sm + nsm} 個月年化）`;
-          if (sm < 4 || nsm < 8) {
-            credBadgeClass = 'badge-warn';
-            alertHtml = `<div class="callout callout-warn"><div>資料未滿 12 個月（夏 ${sm} 月 / 非夏 ${nsm} 月），系統已等比例年化。</div></div>`;
-          }
-        } else if (sm > 0) {
-          sPk = rawSPk * (4 / sm);
-          sOff = rawSOff * (4 / sm);
-          nsPk = (sPk / TOTAL_SUMMER_WD) * TOTAL_NONSUMMER_WD;
-          nsOff = (sOff / TOTAL_SUMMER_DAYS) * TOTAL_NONSUMMER_DAYS;
-          nsMax = sMax;
-          credText = 'Lv.1 單季推估（僅夏月帳單）';
-          credBadgeClass = 'badge-warn';
-          alertHtml = `<div class="callout callout-warn"><div>僅填入夏月資料，非夏月度數已依工作日比例推估，建議補齊至少 1 期非夏月帳單。</div></div>`;
-        } else if (nsm > 0) {
-          nsPk = rawNsPk * (8 / nsm);
-          nsOff = rawNsOff * (8 / nsm);
-          sPk = (nsPk / TOTAL_NONSUMMER_WD) * TOTAL_SUMMER_WD;
-          sOff = (nsOff / TOTAL_NONSUMMER_DAYS) * TOTAL_SUMMER_DAYS;
-          sMax = nsMax;
-          credText = 'Lv.1 單季推估（僅非夏月帳單）';
-          credBadgeClass = 'badge-warn';
-          alertHtml = `<div class="callout callout-warn"><div>僅填入非夏月資料，夏月度數已依工作日比例推估，建議補齊夏月帳單確認峰值。</div></div>`;
-        }
-        document.getElementById('seasonalAlert').innerHTML = alertHtml;
-      } else if (inputMode === 'single') {
-        const m = Math.round(numVal('singleMonth', 7));
-        const pk = numVal('singlePeakKwh', 0);
-        const off = numVal('singleOffpeakKwh', 0);
-        const mx = numVal('singleMaxKw', 0);
-        const wd = WORKDAYS_BY_MONTH[m] || 21;
-        const dm = DAYS_BY_MONTH[m] || 30;
-        const dPk = pk / wd;
-        const dOff = off / dm;
-        sPk = dPk * TOTAL_SUMMER_WD;
-        nsPk = dPk * TOTAL_NONSUMMER_WD;
-        sOff = dOff * TOTAL_SUMMER_DAYS;
-        nsOff = dOff * TOTAL_NONSUMMER_DAYS;
-        sMax = mx;
-        nsMax = mx;
-        credText = `Lv.1 單期推估（${m} 月帳單・${wd} 工作日）`;
-        credBadgeClass = 'badge-warn';
-        let warnNote = `已依 ${m} 月台電 ${wd} 個工作日換算全年 250 個工作日。`;
-        let cls = 'callout-blue';
-        if (m === 2) {
-          warnNote = `注意：2 月逢春節僅 ${wd} 個工作日，用電與需量波動大，建議改用其他月份或補齊多期帳單！`;
-          cls = 'callout-red';
-        } else if (m === 9 || m === 10) {
-          warnNote = `提醒：${m} 月若逢營運拉升期，單月年化可能較全年實際值偏高，建議搭配淡季月份平均。`;
-          cls = 'callout-warn';
-        }
-        document.getElementById('singleAlert').innerHTML = `<div class="callout ${cls}"><div>${warnNote}</div></div>`;
-      } else {
-        let sumSPk = 0, sumSOff = 0, sumSWd = 0, sumSD = 0, cntS = 0;
-        let sumNsPk = 0, sumNsOff = 0, sumNsWd = 0, sumNsD = 0, cntNS = 0;
-        monthlyState.forEach(r => {
-          const hasData = r.pk !== '' && r.off !== '' && (Number(r.pk) > 0 || Number(r.off) > 0);
-          if (!hasData) return;
-          const isS = SUMMER_MONTHS.includes(r.m);
-          if (isS) {
-            sumSPk += Number(r.pk) || 0;
-            sumSOff += Number(r.off) || 0;
-            sumSWd += WORKDAYS_BY_MONTH[r.m];
-            sumSD += DAYS_BY_MONTH[r.m];
-            sMax = Math.max(sMax, Number(r.max) || 0);
-            cntS++;
-          } else {
-            sumNsPk += Number(r.pk) || 0;
-            sumNsOff += Number(r.off) || 0;
-            sumNsWd += WORKDAYS_BY_MONTH[r.m];
-            sumNsD += DAYS_BY_MONTH[r.m];
-            nsMax = Math.max(nsMax, Number(r.max) || 0);
-            cntNS++;
-          }
-        });
-        if (cntS > 0 && cntNS > 0) {
-          sPk = sumSPk * (TOTAL_SUMMER_WD / sumSWd);
-          sOff = sumSOff * (TOTAL_SUMMER_DAYS / sumSD);
-          nsPk = sumNsPk * (TOTAL_NONSUMMER_WD / sumNsWd);
-          nsOff = sumNsOff * (TOTAL_NONSUMMER_DAYS / sumNsD);
-          credText = (cntS + cntNS === 12) ? 'Lv.2 帳單級估算（12 月簡表完整）' : `Lv.2 帳單級估算（已填 ${cntS + cntNS} / 12 月）`;
-          credBadgeClass = (cntS + cntNS === 12) ? 'badge-blue' : 'badge-warn';
-        } else if (cntS > 0) {
-          sPk = sumSPk * (TOTAL_SUMMER_WD / sumSWd);
-          sOff = sumSOff * (TOTAL_SUMMER_DAYS / sumSD);
-          nsPk = (sPk / TOTAL_SUMMER_WD) * TOTAL_NONSUMMER_WD;
-          nsOff = (sOff / TOTAL_SUMMER_DAYS) * TOTAL_NONSUMMER_DAYS;
-          nsMax = sMax;
-          credText = `Lv.1 單季推估（${cntS} 個夏月）`;
-          credBadgeClass = 'badge-warn';
-        } else if (cntNS > 0) {
-          nsPk = sumNsPk * (TOTAL_NONSUMMER_WD / sumNsWd);
-          nsOff = sumNsOff * (TOTAL_NONSUMMER_DAYS / sumNsD);
-          sPk = (nsPk / TOTAL_NONSUMMER_WD) * TOTAL_SUMMER_WD;
-          sOff = (nsOff / TOTAL_NONSUMMER_DAYS) * TOTAL_SUMMER_DAYS;
-          sMax = nsMax;
-          credText = `Lv.1 單季推估（${cntNS} 個非夏月）`;
-          credBadgeClass = 'badge-warn';
-        }
-        document.getElementById('monthlyAggSummary').textContent =
-          `已填 ${cntS + cntNS} 個月（夏 ${cntS} / 非夏 ${cntNS}）｜年化尖峰 ${fmtNum(Math.round(sPk + nsPk))} 度｜離峰 ${fmtNum(Math.round(sOff + nsOff))} 度`;
-      }
-
-      return {
-        sPk: sPk * growth,
-        sOff: sOff * growth,
-        nsPk: nsPk * growth,
-        nsOff: nsOff * growth,
-        sMax: sMax * Math.sqrt(growth), // conservative growth scaling on peak demand
-        nsMax: nsMax * Math.sqrt(growth),
-        maxKw: Math.max(sMax, nsMax) * Math.sqrt(growth),
-        credText,
-        credBadgeClass
-      };
-    }
-
-    function evalCabinet(n, data, rate, cfg, currentCc, targetCc, includeAncillary, peakMultiplier = 1.0) {
-      const pNom = n * cfg.unitKw;
-      const eNom = n * cfg.unitKwh;
-      const dod = cfg.dodPct / 100;
-      const rte = cfg.rtePct / 100;
-      const capAc = eNom * dod * Math.sqrt(rte);
-
-      const sPk = data.sPk * peakMultiplier;
-      const nsPk = data.nsPk * peakMultiplier;
-      const totPk = sPk + nsPk;
-      const muS = sPk / TOTAL_SUMMER_WD;
-      const muNS = nsPk / TOTAL_NONSUMMER_WD;
-
-      const disS = expectedCapped(capAc, muS, cfg.cv) * TOTAL_SUMMER_WD;
-      const disNS = expectedCapped(capAc, muNS, cfg.cv) * TOTAL_NONSUMMER_WD;
-      const disTot = disS + disNS;
-      const transferPct = totPk > 0 ? (disTot / totPk) * 100 : 0;
-
-      const netSpreadS = rate.pkS - (rate.offS / rte);
-      const netSpreadNS = rate.pkNS - (rate.offNS / rte);
-      const touSav = Math.max(0, disS * netSpreadS + disNS * netSpreadNS);
-
-      const basicRateYr = 4 * rate.basicS + 8 * rate.basicNS;
-      const ccSav = basicRateYr * (currentCc - targetCc);
-      const adr = includeAncillary ? pNom * cfg.adrPerKw : 0;
-      const reserve = includeAncillary ? pNom * cfg.resPerKw : 0;
-
-      const pureBtm = touSav + ccSav;
-      const totalRev = pureBtm + adr + reserve;
-      const capex = eNom * cfg.capexPerKwh + cfg.epcFixed + n * cfg.epcPerCab;
-      const netRevAfterOm = totalRev - cfg.omYr;
-      const roiPct = capex > 0 ? (totalRev / capex) * 100 : 0;
-      const paybackYr = totalRev > 0 ? capex / totalRev : Infinity;
-      const clientShare = totalRev * cfg.clientShare;
-      const escoShare = totalRev * (1 - cfg.clientShare);
-      const escoRoi = capex > 0 ? (escoShare / capex) * 100 : 0;
-      const escoPb = escoShare > 0 ? capex / escoShare : Infinity;
-
-      return {
-        n, pNom, eNom, capAc, disTot, transferPct,
-        touSav, ccSav, adr, reserve, pureBtm, totalRev, netRevAfterOm,
-        capex, roiPct, paybackYr, clientShare, escoShare, escoRoi, escoPb
-      };
-    }
-
-    // =========================================================
-    // 5. Main Recalculate & Render
-    // =========================================================
-    function recalc() {
-      const siteName = document.getElementById('siteName').value.trim() || '未命名案場';
-      const rate = getTariff();
-      const cfg = getConfig();
-      const data = getAnnualizedDemand();
-      const currentCc = Math.max(0, numVal('currentContractKw', 1900));
-      const targetCc = Math.min(currentCc, Math.max(0, numVal('targetContractRange', 600)));
-      const hasDlb = document.getElementById('hasDlb').checked;
-      const includeAncillary = document.getElementById('includeAncillary').checked;
-      const overFeeYr = numVal('overContractFeeYr', 0);
-
-      document.getElementById('growthLabel').textContent = numVal('growthRange', 100) + '%';
-      document.getElementById('clientShareLabel').textContent = Math.round(cfg.clientShare * 100) + '%';
-      document.getElementById('printSiteTitle').textContent = `${siteName}｜儲能應用效益評估摘要`;
-      document.getElementById('printDate').textContent = `產出日期：${new Date().toLocaleDateString('zh-TW')}`;
-
-      // Baseline electricity cost
-      const baseEnergy = data.sPk * rate.pkS + data.sOff * rate.offS + data.nsPk * rate.pkNS + data.nsOff * rate.offNS;
-      const baseBasic = (4 * rate.basicS + 8 * rate.basicNS) * currentCc + 12 * rate.meterFee;
-      const baseTotal = baseEnergy + baseBasic + overFeeYr;
-      const totKwh = data.sPk + data.sOff + data.nsPk + data.nsOff;
-      const totPeakKwh = data.sPk + data.nsPk;
-      const peakPct = totKwh > 0 ? (totPeakKwh / totKwh) * 100 : 0;
-
-      // Update status banner & badges
-      document.getElementById('resSiteName').textContent = siteName;
-      const cb = document.getElementById('resCredBadge');
-      cb.textContent = data.credText;
-      cb.className = 'badge ' + data.credBadgeClass;
-      document.getElementById('inputCredBadge').textContent = data.credText.split('（')[0];
-
-      const tb = document.getElementById('resThresholdBadge');
-      if (targetCc < 800) {
-        tb.textContent = '避開 800 kW 大戶門檻';
-        tb.className = 'badge badge-green';
-      } else {
-        tb.textContent = `契約 ${fmtNum(targetCc)} kW（≥ 800 kW 門檻）`;
-        tb.className = 'badge badge-blue';
-      }
-      document.getElementById('resOverWarnBadge').classList.toggle('hidden', hasDlb || targetCc >= data.maxKw);
-
-      document.getElementById('resBasisSummary').textContent =
-        `年總用電 ${(totKwh / 10000).toFixed(1)} 萬度｜尖峰佔比 ${peakPct.toFixed(1)}%｜基準年電費 ${fmtWan(baseTotal)}`;
-
-      // Scan 1–8 cabinets
-      const cabRows = [];
-      let bestRow = null;
-      for (let n = 1; n <= 8; n++) {
-        const r = evalCabinet(n, data, rate, cfg, currentCc, targetCc, includeAncillary, 1.0);
-        cabRows.push(r);
-        if (!bestRow || r.roiPct > bestRow.roiPct) bestRow = r;
-      }
-      const cabChoice = document.getElementById('cabinetSelect').value;
-      const sel = cabChoice === 'auto' ? bestRow : cabRows[Number(cabChoice) - 1];
-
-      // Dual contract quick comparison
-      const maxD = data.maxKw || currentCc * 0.5;
-      const aggCc = Math.min(currentCc, maxD <= 1050 ? 600 : Math.max(600, Math.floor((maxD - 0.55 * sel.pNom) / 50) * 50));
-      const conCc = Math.min(currentCc, maxD <= 1100 ? Math.max(aggCc + 200, 800) : Math.max(aggCc + 100, Math.ceil((maxD - 0.35 * sel.pNom) / 50) * 50));
-      stateQuick = { aggCc, conCc };
-      const aggEval = evalCabinet(sel.n, data, rate, cfg, currentCc, aggCc, includeAncillary, 1.0);
-      const conEval = evalCabinet(sel.n, data, rate, cfg, currentCc, conCc, includeAncillary, 1.0);
-
-      // Update KPI cards
-      document.getElementById('kpiConfig').textContent = `${sel.n} 櫃${cabChoice === 'auto' ? ' ★' : ''}`;
-      document.getElementById('kpiConfigSub').textContent = `${fmtNum(sel.pNom)} kW / ${fmtNum(sel.eNom)} kWh（尖峰移轉 ${sel.transferPct.toFixed(1)}%）`;
-
-      document.getElementById('kpiRevLabel').textContent = includeAncillary ? '四合一複合總效益 / 年' : '純表後總效益 / 年 (TOU+CC)';
-      document.getElementById('kpiRev').textContent = fmtWan(sel.totalRev);
-      const billCutPct = baseTotal > 0 ? ((sel.touSav + sel.ccSav + sel.adr) / baseTotal) * 100 : 0;
-      document.getElementById('kpiRevSub').textContent = includeAncillary
-        ? `台電電費單減少 ${billCutPct.toFixed(1)}% ＋ 聚合交易`
-        : `台電電費單減少 ${billCutPct.toFixed(1)}%（未含輔助服務）`;
-
-      document.getElementById('kpiRoi').textContent = sel.totalRev > 0 ? `${sel.roiPct.toFixed(1)}%` : '—';
-      document.getElementById('kpiRoiSub').textContent = document.body.classList.contains('external-mode')
-        ? `預估系統規模 ${fmtNum(sel.eNom)} kWh`
-        : `回收期 ${isFinite(sel.paybackYr) ? sel.paybackYr.toFixed(2) + ' 年' : '—'}｜CAPEX ${fmtWan(sel.capex, 0)}`;
-
-      document.getElementById('kpiClientLabel').textContent = `客戶零出資年分潤（${Math.round(cfg.clientShare * 100)}%）`;
-      document.getElementById('kpiClient').textContent = fmtWan(sel.clientShare);
-      const clientCutPct = baseTotal > 0 ? (sel.clientShare / baseTotal) * 100 : 0;
-      document.getElementById('kpiClientSub').textContent = `總電費實質降幅 ${clientCutPct.toFixed(1)}%｜零出資即享`;
-
-      // Update Dual Contract Cards
-      document.getElementById('ccMaxRef').textContent = `依據最高需量 ${fmtNum(Math.round(data.maxKw))} kW（夏月 ${fmtNum(Math.round(data.sMax))} / 非夏月 ${fmtNum(Math.round(data.nsMax))} kW）推算`;
-      document.getElementById('ccAggKw').textContent = `${fmtNum(aggCc)} kW`;
-      document.getElementById('ccAggBadge').textContent = aggCc < 800 ? '避開 800 kW 門檻' : '較積極降載';
-      document.getElementById('ccAggNote').textContent = hasDlb ? '已開啟 DLB 動態限流，尾段微幅降載防止超約' : '建議加裝 DLB 限流，降低尖峰尾段超約風險';
-      document.getElementById('ccAggSave').textContent = fmtWan(aggEval.ccSav);
-      document.getElementById('ccAggTot').textContent = fmtWan(aggEval.totalRev);
-      document.getElementById('ccAggRoi').textContent = `${aggEval.roiPct.toFixed(1)}% / ${isFinite(aggEval.paybackYr) ? aggEval.paybackYr.toFixed(2) : '—'} 年`;
-      document.getElementById('ccAggClient').textContent = fmtWan(aggEval.clientShare);
-
-      document.getElementById('ccConKw').textContent = `${fmtNum(conCc)} kW`;
-      document.getElementById('ccConBadge').textContent = conCc >= 800 ? '免限流裕度充沛' : '中度降載';
-      document.getElementById('ccConNote').textContent = `相較積極方案基本費差 ${fmtWan(aggEval.ccSav - conEval.ccSav)}/年，換取更高安全裕度`;
-      document.getElementById('ccConSave').textContent = fmtWan(conEval.ccSav);
-      document.getElementById('ccConTot').textContent = fmtWan(conEval.totalRev);
-      document.getElementById('ccConRoi').textContent = `${conEval.roiPct.toFixed(1)}% / ${isFinite(conEval.paybackYr) ? conEval.paybackYr.toFixed(2) : '—'} 年`;
-      document.getElementById('ccConClient').textContent = fmtWan(conEval.clientShare);
-
-      document.getElementById('ccCardAgg').classList.toggle('active', Math.abs(targetCc - aggCc) < 5);
-      document.getElementById('ccCardCon').classList.toggle('active', Math.abs(targetCc - conCc) < 5);
-      document.getElementById('ccCardCon').classList.toggle('green-mode', Math.abs(targetCc - conCc) < 5);
-
-      // Update bill check lamp
-      const actualVal = document.getElementById('actualBillNtd').value;
-      const bcb = document.getElementById('billCheckBox');
-      if (actualVal !== '' && Number(actualVal) > 0) {
-        const diffPct = ((baseTotal - Number(actualVal)) / Number(actualVal)) * 100;
-        const absDiff = Math.abs(diffPct);
-        let cls = 'callout-green', txt = `綠燈｜計算基準 ${fmtNtd(baseTotal)} 與實繳差 ${diffPct >= 0 ? '+' : ''}${diffPct.toFixed(2)}%（吻合）`;
-        if (absDiff > 10) {
-          cls = 'callout-red';
-          txt = `紅燈｜計算基準 ${fmtNtd(baseTotal)} 與實繳差 ${diffPct >= 0 ? '+' : ''}${diffPct.toFixed(1)}%（請核對電價類別、度數單位或營業稅）`;
-        } else if (absDiff > 5) {
-          cls = 'callout-warn';
-          txt = `黃燈｜計算基準 ${fmtNtd(baseTotal)} 與實繳差 ${diffPct >= 0 ? '+' : ''}${diffPct.toFixed(1)}%（請留意功因調整、超約費或季節月份數）`;
-        }
-        bcb.innerHTML = `<div class="callout ${cls}"><div>${txt}</div></div>`;
-      } else {
-        bcb.innerHTML = '';
-      }
-
-      // Transformer capacity check
-      const trKva = numVal('transformerKva', 0);
-      const chgTotal = numVal('chargerCount', 0) * numVal('chargerRatedKw', 0);
-      const trBox = document.getElementById('transformerCheck');
-      if (trKva > 0) {
-        const trNote = sel.pNom <= trKva * 0.45
-          ? `主變壓器 ${fmtNum(trKva)} kVA｜儲能 ${fmtNum(sel.pNom)} kW（低壓側裕度充足，另需確認 MP 盤預留空間）`
-          : `主變壓器 ${fmtNum(trKva)} kVA｜儲能 ${fmtNum(sel.pNom)} kW（佔比較高，建議由機電技師覆核匯流排與併網容量）`;
-        trBox.innerHTML = `<div class="callout callout-green"><div><strong>變壓器檢核：</strong>${trNote}${chgTotal > 0 ? `；充電設備合計 ${fmtNum(chgTotal)} kW` : ''}。</div></div>`;
-      } else {
-        trBox.innerHTML = '';
-      }
-
-      // Render Sizing Table
-      document.getElementById('sizingSub').textContent = `以目前目標契約 ${fmtNum(targetCc)} kW 計算（點擊列切換櫃數）`;
-      document.getElementById('sizingTableBody').innerHTML = cabRows.map(r => {
-        const isBest = r.n === bestRow.n;
-        const isSel = r.n === sel.n;
-        let tag = '評估中';
-        if (isBest) tag = '<span class="badge badge-green">★ 最佳 ROI</span>';
-        else if (r.transferPct > 97) tag = '<span class="badge badge-warn">邊際遞減</span>';
-        else if (r.transferPct < 60) tag = '<span class="badge badge-blue">移轉率偏低</span>';
-        return `
-          <tr class="row-clickable ${isSel ? 'row-selected' : (isBest ? 'row-highlight' : '')}" onclick="selectCabinet(${r.n})">
-            <td>${r.n} 櫃（${fmtNum(r.pNom)} kW / ${fmtNum(r.eNom)} kWh）</td>
-            <td>${r.transferPct.toFixed(1)}%</td>
-            <td>${fmtWan(r.touSav)}</td>
-            <td class="internal-only">${fmtWan(r.capex, 0)}</td>
-            <td><strong>${fmtWan(r.totalRev)}</strong></td>
-            <td class="internal-only">${r.totalRev > 0 ? r.roiPct.toFixed(1) + '%' : '—'}</td>
-            <td>${isFinite(r.paybackYr) ? r.paybackYr.toFixed(2) + ' 年' : '—'}</td>
-            <td>${tag}</td>
-          </tr>
-        `;
-      }).join('');
-
-      // Render Bill Comparison Table
-      document.getElementById('billHeaderMeta').textContent = `${sel.n} 櫃 ${fmtNum(sel.pNom)} kW / ${fmtNum(sel.eNom)} kWh｜契約 ${fmtNum(currentCc)} → ${fmtNum(targetCc)} kW`;
-      const newEnergy = baseEnergy - sel.touSav;
-      const newBasic = baseBasic - sel.ccSav;
-      const pureAfter = newEnergy + newBasic;
-      const billAfter = pureAfter - sel.adr;
-      const pureDiff = baseTotal - pureAfter;
-      const billDiff = baseTotal - billAfter;
-      document.getElementById('billTableBody').innerHTML = `
-        <tr>
-          <td>時間電價套利（流動電費）</td>
-          <td>${fmtNtd(baseEnergy)}</td>
-          <td>${fmtNtd(newEnergy)}</td>
-          <td class="text-blue"><strong>+${fmtNtd(sel.touSav)}</strong></td>
-        </tr>
-        <tr>
-          <td>契約容量優化（基本電費${overFeeYr > 0 ? '含原超約' : ''}）</td>
-          <td>${fmtNtd(baseBasic)}</td>
-          <td>${fmtNtd(newBasic)}</td>
-          <td class="text-blue"><strong>+${fmtNtd(sel.ccSav)}</strong></td>
-        </tr>
-        ${overFeeYr > 0 ? `<tr>
-          <td>原年度超約附加費</td>
-          <td>${fmtNtd(overFeeYr)}</td>
-          <td>$0</td>
-          <td class="text-blue"><strong>+${fmtNtd(overFeeYr)}</strong></td>
-        </tr>` : ''}
-        <tr class="row-total">
-          <td>全年電費合計（純表後）</td>
-          <td>${fmtNtd(baseTotal)}</td>
-          <td>${fmtNtd(pureAfter)}</td>
-          <td class="text-blue">+${fmtNtd(pureDiff)}</td>
-        </tr>
-        ${includeAncillary ? `
-        <tr>
-          <td>ADR 需量反應（帳單扣減）</td>
-          <td>$0</td>
-          <td>-${fmtNtd(sel.adr)}</td>
-          <td class="text-green"><strong>+${fmtNtd(sel.adr)}</strong></td>
-        </tr>
-        <tr class="row-total">
-          <td>台電電費單應繳總額</td>
-          <td>${fmtNtd(baseTotal)}</td>
-          <td>${fmtNtd(billAfter)}</td>
-          <td class="text-green">+${fmtNtd(billDiff)}</td>
-        </tr>
-        <tr>
-          <td>表後即時備轉（聚合交易收益）</td>
-          <td>$0</td>
-          <td>-${fmtNtd(sel.reserve)}</td>
-          <td class="text-green"><strong>+${fmtNtd(sel.reserve)}</strong></td>
-        </tr>
-        <tr class="row-highlight">
-          <td>四合一複合總效益</td>
-          <td>—</td>
-          <td>電費單降幅 ${billCutPct.toFixed(1)}%</td>
-          <td class="text-green"><strong>+${fmtNtd(sel.totalRev)} / 年</strong></td>
-        </tr>` : ''}
-      `;
-
-      // Render ESCO Table
-      document.getElementById('escoTableBody').innerHTML = `
-        <tr>
-          <td>建置總投資 CAPEX</td>
-          <td><strong>${fmtWan(sel.capex, 1)}元</strong></td>
-          <td>儲能 ${fmtWan(sel.eNom * cfg.capexPerKwh, 0)} ＋ 機電 ${fmtWan(cfg.epcFixed + sel.n * cfg.epcPerCab, 0)}</td>
-          <td>—</td>
-        </tr>
-        <tr>
-          <td>純表後收益（TOU ＋ CC）</td>
-          <td>${fmtWan(sel.pureBtm)} / 年</td>
-          <td>${sel.capex > 0 ? (sel.pureBtm / sel.capex * 100).toFixed(1) + '%' : '—'}</td>
-          <td>${sel.pureBtm > 0 ? (sel.capex / sel.pureBtm).toFixed(2) + ' 年' : '—'}</td>
-        </tr>
-        <tr class="row-highlight">
-          <td>${includeAncillary ? '四合一複合收益（含 ADR ＋ 即時備轉）' : '總評估收益（純表後）'}</td>
-          <td><strong>${fmtWan(sel.totalRev)} / 年</strong></td>
-          <td><strong>${sel.roiPct.toFixed(1)}%</strong></td>
-          <td><strong>${isFinite(sel.paybackYr) ? sel.paybackYr.toFixed(2) + ' 年' : '—'}</strong></td>
-        </tr>
-        <tr>
-          <td class="text-blue">客戶零出資年分潤（${Math.round(cfg.clientShare * 100)}%）</td>
-          <td class="text-blue"><strong>${fmtWan(sel.clientShare)} / 年</strong></td>
-          <td class="text-blue">總電費降幅 ${clientCutPct.toFixed(1)}%</td>
-          <td class="text-blue">零出資即享</td>
-        </tr>
-        <tr>
-          <td>ESCO 服務商年收益（${Math.round((1 - cfg.clientShare) * 100)}%）</td>
-          <td>${fmtWan(sel.escoShare)} / 年</td>
-          <td>${sel.escoRoi.toFixed(1)}%</td>
-          <td>${isFinite(sel.escoPb) ? sel.escoPb.toFixed(2) + ' 年' : '—'}</td>
-        </tr>
-      `;
-
-      // Render Sensitivity (peak kWh ±15%)
-      const sLow = evalCabinet(sel.n, data, rate, cfg, currentCc, targetCc, includeAncillary, 0.85);
-      const sHigh = evalCabinet(sel.n, data, rate, cfg, currentCc, targetCc, includeAncillary, 1.15);
-      document.getElementById('sensitivityGrid').innerHTML = `
-        <div class="sens-card">
-          <div class="s-lbl">保守（尖峰 −15%）</div>
-          <div class="s-val">${fmtWan(sLow.totalRev)}</div>
-          <div class="s-sub">ROI ${sLow.roiPct.toFixed(1)}%｜移轉 ${sLow.transferPct.toFixed(0)}%</div>
-        </div>
-        <div class="sens-card base">
-          <div class="s-lbl">基準（目前輸入）</div>
-          <div class="s-val text-blue">${fmtWan(sel.totalRev)}</div>
-          <div class="s-sub">ROI ${sel.roiPct.toFixed(1)}%｜移轉 ${sel.transferPct.toFixed(0)}%</div>
-        </div>
-        <div class="sens-card">
-          <div class="s-lbl">樂觀（尖峰 +15%）</div>
-          <div class="s-val text-green">${fmtWan(sHigh.totalRev)}</div>
-          <div class="s-sub">ROI ${sHigh.roiPct.toFixed(1)}%｜移轉 ${sHigh.transferPct.toFixed(0)}%</div>
-        </div>
-      `;
-
-      // Render Charts
-      renderRevenueChart(sel, includeAncillary, cfg);
-      renderSizingChart(cabRows, bestRow.n, sel.n);
-      renderCashflowChart(sel, cfg);
-      renderTariffRef(rate);
-    }
-
-    // =========================================================
-    // 6. Crisp Inline SVG Charts (Zero CDN Dependency)
-    // =========================================================
-    function cssVar(name) {
-      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-    }
-
-    function renderRevenueChart(sel, includeAncillary, cfg) {
-      document.getElementById('revTotalBadge').textContent = fmtWan(sel.totalRev) + ' / 年';
-      document.getElementById('revFootnote').textContent =
-        `註：${sel.n} 櫃 ${fmtNum(sel.pNom)} kW / ${fmtNum(sel.eNom)} kWh（DoD ${cfg.dodPct}%、RTE ${cfg.rtePct}%、CV ${cfg.cv.toFixed(2)}）；ADR 與表後即時備轉採聚合市場保守單價推估。`;
-
-      const items = [
-        { label: 'TOU 時間電價套利', sub: `尖峰移轉率 ${sel.transferPct.toFixed(1)}%`, val: sel.touSav, color: '#0052cc' },
-        { label: 'CC 契約容量優化', sub: `基本電費年節省`, val: sel.ccSav, color: '#3b82f6' }
-      ];
-      if (includeAncillary) {
-        items.push({ label: '表後即時備轉收益', sub: `${fmtNum(sel.pNom)} kW × ${cfg.resPerKw} 元`, val: sel.reserve, color: '#059669' });
-        items.push({ label: 'ADR 需量交易平台', sub: `${fmtNum(sel.pNom)} kW × ${cfg.adrPerKw} 元`, val: sel.adr, color: '#10b981' });
-      }
-      const maxV = Math.max(sel.totalRev, 1);
-      const trackBg = cssVar('--bg-subtle');
-      const txtC = cssVar('--text');
-      const softC = cssVar('--text-soft');
-      const rowH = 56;
-      const svgH = items.length * rowH + 14;
-
-      let g = '';
-      items.forEach((it, idx) => {
-        const y = 12 + idx * rowH;
-        const pct = sel.totalRev > 0 ? (it.val / sel.totalRev) * 100 : 0;
-        const barW = Math.max(0, Math.min(1, it.val / maxV)) * 225;
-        g += `
-          <text x="4" y="${y + 18}" fill="${txtC}" font-size="13" font-weight="700">${it.label}</text>
-          <text x="4" y="${y + 36}" fill="${softC}" font-size="10.5">${it.sub}</text>
-          <rect x="148" y="${y + 11}" width="225" height="22" rx="6" fill="${trackBg}" stroke="${cssVar('--border')}" stroke-width="0.6" />
-          <rect x="148" y="${y + 11}" width="${barW.toFixed(1)}" height="22" rx="6" fill="${it.color}" />
-          <text x="383" y="${y + 22}" fill="${it.color}" font-size="13" font-weight="800">${fmtWan(it.val)}</text>
-          <text x="383" y="${y + 37}" fill="${softC}" font-size="10.5">(${pct.toFixed(1)}%)</text>
-        `;
-      });
-
-      document.getElementById('chartRevenue').innerHTML = `<svg viewBox="0 0 482 ${svgH}" xmlns="http://www.w3.org/2000/svg">${g}</svg>`;
-    }
-
-    function renderSizingChart(rows, bestN, selN) {
-      const W = 440, H = 238, padL = 44, padR = 42, padT = 22, padB = 34;
-      const cw = W - padL - padR, ch = H - padT - padB;
-      const maxRev = Math.max(...rows.map(r => r.totalRev), 1) * 1.15;
-      const rois = rows.map(r => r.roiPct);
-      const minRoi = Math.max(0, Math.floor(Math.min(...rois) - 2));
-      const maxRoi = Math.max(minRoi + 4, Math.ceil(Math.max(...rois) + 2));
-      const txtSoft = cssVar('--text-soft');
-      const borderC = cssVar('--border');
-
-      let g = '';
-      // Grid lines
-      for (let i = 0; i <= 4; i++) {
-        const y = padT + (ch * i) / 4;
-        const vRev = maxRev * (1 - i / 4) / 10000;
-        const vRoi = maxRoi - (maxRoi - minRoi) * (i / 4);
-        g += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${borderC}" stroke-dasharray="3,3" stroke-width="0.9"/>`;
-        g += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="${txtSoft}" font-size="9.5">${Math.round(vRev)}萬</text>`;
-        g += `<text x="${W - padR + 6}" y="${y + 4}" text-anchor="start" fill="#059669" font-size="9.5">${vRoi.toFixed(0)}%</text>`;
-      }
-
-      const step = cw / rows.length;
-      const barW = step * 0.56;
-      const pts = [];
-      rows.forEach((r, i) => {
-        const cx = padL + step * (i + 0.5);
-        const bh = Math.max(0, (r.totalRev / maxRev) * ch);
-        const by = padT + ch - bh;
-        const fill = r.n === selN ? '#0052cc' : (r.n === bestN ? '#3b82f6' : '#94a3b8');
-        const op = r.n === selN || r.n === bestN ? '0.95' : '0.45';
-        g += `<rect x="${cx - barW / 2}" y="${by}" width="${barW}" height="${bh}" rx="4" fill="${fill}" opacity="${op}">
-                <title>${r.n}櫃：總效益 ${fmtWan(r.totalRev)} / ROI ${r.roiPct.toFixed(1)}%</title>
-              </rect>`;
-        g += `<text x="${cx}" y="${H - 12}" text-anchor="middle" fill="${r.n === selN ? '#0052cc' : txtSoft}" font-size="10.5" font-weight="${r.n === selN ? '800' : '600'}">${r.n}櫃${r.n === bestN ? '★' : ''}</text>`;
-        const ry = padT + ch * (1 - (r.roiPct - minRoi) / (maxRoi - minRoi));
-        pts.push({ x: cx, y: ry, r });
-      });
-
-      const poly = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-      g += `<polyline fill="none" stroke="#059669" stroke-width="2.4" points="${poly}" />`;
-      pts.forEach(p => {
-        const rad = p.r.n === bestN || p.r.n === selN ? 5 : 3.4;
-        g += `<circle cx="${p.x}" cy="${p.y}" r="${rad}" fill="#fff" stroke="#059669" stroke-width="2.2">
-                <title>${p.r.n}櫃 ROI：${p.r.roiPct.toFixed(2)}%</title>
-              </circle>`;
-        if (p.r.n === bestN) {
-          g += `<text x="${p.x}" y="${p.y - 9}" text-anchor="middle" fill="#059669" font-size="10" font-weight="800">${p.r.roiPct.toFixed(1)}%</text>`;
-        }
-      });
-
-      // Mini legend
-      g += `<rect x="${padL}" y="4" width="10" height="8" rx="2" fill="#0052cc"/><text x="${padL + 14}" y="12" fill="${txtSoft}" font-size="10">年總效益（左軸）</text>`;
-      g += `<line x1="${padL + 108}" y1="8" x2="${padL + 124}" y2="8" stroke="#059669" stroke-width="2.4"/><text x="${padL + 128}" y="12" fill="${txtSoft}" font-size="10">ROI %（右軸）</text>`;
-
-      document.getElementById('chartSizing').innerHTML = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${g}</svg>`;
-    }
-
-    function renderCashflowChart(sel, cfg) {
-      const years = 10;
-      const deg = cfg.degPct / 100;
-      const isExt = document.body.classList.contains('external-mode');
-      document.getElementById('cfSub').textContent = `年衰減 ${cfg.degPct}%${cfg.omYr > 0 ? `｜年維運 ${fmtWan(cfg.omYr, 0)}` : ''}`;
-
-      const buyCum = [-sel.capex];
-      const clientCum = [0];
-      let pbYear = null;
-
-      for (let y = 1; y <= years; y++) {
-        const factor = Math.pow(1 - deg, y - 1);
-        const touY = sel.touSav * factor;
-        const revY = touY + sel.ccSav + sel.adr + sel.reserve - cfg.omYr;
-        const prev = buyCum[y - 1];
-        const curr = prev + revY;
-        buyCum.push(curr);
-        clientCum.push(clientCum[y - 1] + revY * cfg.clientShare);
-        if (pbYear === null && prev < 0 && curr >= 0) {
-          pbYear = (y - 1) + Math.abs(prev) / revY;
-        }
-      }
-
-      const series = isExt ? clientCum : buyCum;
-      const minV = Math.min(...series, ...clientCum, 0);
-      const maxV = Math.max(...series, ...clientCum, 1000000);
-      const span = Math.max(maxV - minV, 1);
-
-      const W = 450, H = 225, padL = 50, padR = 16, padT = 22, padB = 30;
-      const cw = W - padL - padR, ch = H - padT - padB;
-      const xAt = i => padL + (cw * i) / years;
-      const yAt = v => padT + ch * (1 - (v - minV) / span);
-      const txtSoft = cssVar('--text-soft');
-      const borderC = cssVar('--border');
-
-      let g = '';
-      for (let k = 0; k <= 4; k++) {
-        const val = minV + (span * k) / 4;
-        const y = yAt(val);
-        g += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${borderC}" stroke-dasharray="3,3" stroke-width="0.8"/>`;
-        g += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="${txtSoft}" font-size="9.5">${Math.round(val / 10000)}萬</text>`;
-      }
-      // Zero line
-      const y0 = yAt(0);
-      g += `<line x1="${padL}" y1="${y0}" x2="${W - padR}" y2="${y0}" stroke="${cssVar('--text-muted')}" stroke-width="1.2"/>`;
-
-      for (let i = 0; i <= years; i += 2) {
-        g += `<text x="${xAt(i)}" y="${H - 10}" text-anchor="middle" fill="${txtSoft}" font-size="10">Y${i}</text>`;
-      }
-
-      const clPts = clientCum.map((v, i) => `${xAt(i).toFixed(1)},${yAt(v).toFixed(1)}`).join(' ');
-      if (!isExt) {
-        const bPts = buyCum.map((v, i) => `${xAt(i).toFixed(1)},${yAt(v).toFixed(1)}`).join(' ');
-        g += `<polyline fill="none" stroke="#0052cc" stroke-width="2.6" points="${bPts}"/>`;
-        if (pbYear !== null && pbYear <= years) {
-          const px = xAt(pbYear);
-          g += `<circle cx="${px}" cy="${y0}" r="5" fill="#dc2626" stroke="#fff" stroke-width="1.8"/>`;
-          g += `<text x="${px}" y="${y0 - 9}" text-anchor="middle" fill="#dc2626" font-size="10" font-weight="800">${pbYear.toFixed(1)}年回本</text>`;
-        }
-        g += `<line x1="${padL}" y1="9" x2="${padL + 16}" y2="9" stroke="#0052cc" stroke-width="2.6"/><text x="${padL + 20}" y="12" fill="${txtSoft}" font-size="10">買斷累計淨現金流</text>`;
-        g += `<line x1="${padL + 128}" y1="9" x2="${padL + 144}" y2="9" stroke="#059669" stroke-width="2.4" stroke-dasharray="4,2"/><text x="${padL + 148}" y="12" fill="${txtSoft}" font-size="10">客戶零出資累計分潤</text>`;
-      } else {
-        g += `<line x1="${padL}" y1="9" x2="${padL + 16}" y2="9" stroke="#059669" stroke-width="2.6"/><text x="${padL + 20}" y="12" fill="${txtSoft}" font-size="10">客戶零出資累計分潤</text>`;
-      }
-      g += `<polyline fill="none" stroke="#059669" stroke-width="2.4" ${isExt ? '' : 'stroke-dasharray="5,3"'} points="${clPts}"/>`;
-
-      document.getElementById('chartCashflow').innerHTML = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${g}</svg>`;
-      document.getElementById('cfFootnote').textContent = isExt
-        ? `10 年累計零出資分潤預估：${fmtWan(clientCum[10], 1)}元（已計入電池年衰減 ${cfg.degPct}%）。`
-        : `第 10 年累計：買斷淨利 ${fmtWan(buyCum[10], 1)}元｜客戶零出資分潤 ${fmtWan(clientCum[10], 1)}元｜含衰減動態回本點：${pbYear ? pbYear.toFixed(2) + ' 年' : '超過 10 年'}`;
-    }
-
-    function renderTariffRef(rate) {
-      const lv = TARIFFS.EV_LV_2TIER;
-      const hv = TARIFFS.EV_HV_2TIER;
-      const rows = [
-        ['夏月尖峰流動（6–9 月）', `${lv.pkS.toFixed(2)} 元/度`, `${hv.pkS.toFixed(4)} 元/度`, `${rate.pkS.toFixed(4)} 元/度`],
-        ['夏月離峰流動（6–9 月）', `${lv.offS.toFixed(2)} 元/度`, `${hv.offS.toFixed(4)} 元/度`, `${rate.offS.toFixed(4)} 元/度`],
-        ['夏月尖離峰價差', `${(lv.pkS - lv.offS).toFixed(2)} 元/度`, `${(hv.pkS - hv.offS).toFixed(3)} 元/度`, `${(rate.pkS - rate.offS).toFixed(3)} 元/度`],
-        ['非夏月尖峰流動（10–5 月）', `${lv.pkNS.toFixed(2)} 元/度`, `${hv.pkNS.toFixed(4)} 元/度`, `${rate.pkNS.toFixed(4)} 元/度`],
-        ['非夏月離峰流動（10–5 月）', `${lv.offNS.toFixed(2)} 元/度`, `${hv.offNS.toFixed(4)} 元/度`, `${rate.offNS.toFixed(4)} 元/度`],
-        ['經常契約基本電費（夏月）', `${lv.basicS.toFixed(2)} 元/kW`, `${hv.basicS.toFixed(2)} 元/kW`, `${rate.basicS.toFixed(2)} 元/kW`],
-        ['經常契約基本電費（非夏月）', `${lv.basicNS.toFixed(2)} 元/kW`, `${hv.basicNS.toFixed(2)} 元/kW`, `${rate.basicNS.toFixed(2)} 元/kW`],
-        ['每戶按戶底費（月）', `${lv.meterFee.toFixed(2)} 元/月`, `${hv.meterFee.toFixed(3)} 元/月`, `${rate.meterFee.toFixed(3)} 元/月`]
-      ];
-      document.getElementById('tariffRefBody').innerHTML = rows.map(r =>
-        `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td><strong>${r[3]}</strong></td></tr>`
-      ).join('');
-    }
-
-    // Boot with Longtan preset
-    initMonthlyTable();
-    recalc();
-  </script>
+  <!-- Scripts (classic scripts for full HTTP/HTTPS/file:// compatibility) -->
+  <script src="./assets/calc-engine.js"></script>
+  <script src="./assets/app.js"></script>
 </body>
 </html>
