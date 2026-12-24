@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ZEROVA 儲能投資效益與 ROI 評估工具｜通用版</title>
   <meta name="description" content="通用版表後儲能與 ESCO 分潤 ROI 試算工具，支援手動輸入代表月份與匯入台電 15 分鐘需量表 CSV 兩種模式切換，自 800kW 起自動尋優契約容量與儲能配置。" />
-  <link rel="stylesheet" href="./assets/styles.css" />
+  <link rel="stylesheet" href="./assets/styles.css?v=4.1" />
 </head>
 <body>
 
@@ -41,8 +41,12 @@
           <h2 class="card-title">案場與用電輸入</h2>
           <span class="badge badge-blue" id="inputModeBadge">代表月份初估</span>
         </div>
-        <div class="card-sub" style="margin-bottom:10px;">
+        <div class="card-sub" style="margin-bottom:6px;">
           可切換「手動代表月份」或「匯入 15 分鐘 CSV」，擇一方式分析
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+          <span id="calcStatusMsg" class="card-sub" style="font-weight:600;color:var(--accent);">初始化中…</span>
+          <button type="button" class="btn" id="btnRecalc" style="padding:3px 10px;font-size:11.5px;">重新計算</button>
         </div>
 
         <div class="field">
@@ -636,7 +640,7 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./assets/calc-engine.js"></script>
-  <script src="./assets/app.js"></script>
+  <script src="./assets/calc-engine.js?v=4.1"></script>
+  <script src="./assets/app.js?v=4.1"></script>
 </body>
 </html>

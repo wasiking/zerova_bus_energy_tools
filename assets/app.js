@@ -1,5 +1,5 @@
 /**
- * ZEROVA BESS ROI Calculator — Frontend UI Controller (Static Edition v4)
+ * ZEROVA BESS ROI Calculator — Frontend UI Controller (Static Edition v4.1)
  * ------------------------------------------------------------------------
  * 計算公式與 15 分鐘需量逐點 SOC 模擬皆已獨立於 assets/calc-engine.js；
  * index.html 僅含乾淨頁面結構與欄位 ID，不包含計算公式。
@@ -334,9 +334,27 @@
   // =========================================================
   // CSV Upload & Parsing
   // =========================================================
+  function setCalcStatus(msg, isErr = false) {
+    const el = $('calcStatusMsg');
+    if (!el) return;
+    el.textContent = msg;
+    el.style.color = isErr ? 'var(--danger)' : 'var(--accent)';
+    el.style.fontWeight = isErr ? '700' : '600';
+  }
+
   function handleCsvFile(file) {
     if (!file) return;
     $('csvErrorAlert').innerHTML = '';
+    setCalcStatus('CSV 解析與模擬中…');
+    const prevCsv = state.parsedCsv;
+    const prevEnc = state.csvEncoding;
+    const prevManualCc = state.manualContractKw;
+    const prevCab = $('cabinetSelect').value;
+    const prevContractKw = $('currentContractKw').value;
+    const prevTariff = $('tariffType').value;
+    const prevDlb = $('hasDlb').checked;
+    const prevSiteName = $('siteName').value;
+
     const reader = new FileReader();
     reader.onload = () => {
       try {
@@ -357,19 +375,39 @@
           $('hasDlb').checked = false;
           syncTariffLabels();
         }
-        // If user hasn't entered a custom siteName yet (or left demo name), leave blank or clear demo tag
+        // Use filename when siteName is blank or still the default demo placeholder
         if (!$('siteName').value.trim() || $('siteName').value.startsWith('示範')) {
-          const cleanName = file.name.replace(/\.csv$/i, '');
-          $('siteName').value = cleanName;
+          $('siteName').value = file.name.replace(/\.csv$/i, '');
         }
 
+        // Run calculation FIRST; only reveal CSV dashboard if calculation fully succeeds
+        const input = collectInput();
+        const ok = runCsvCalcAndRender(parsed, input);
+        if (!ok) {
+          throw new Error('CSV 逐點模擬或畫面渲染失敗，請檢視上方錯誤提示。');
+        }
         renderCsvMetaBox(parsed, encoding);
         setSourceMode('csv', false);
-        triggerCalc();
-        toast(`已成功匯入 ${fmtNum(parsed.rowCount)} 筆 15 分鐘需量資料（${encoding}）`);
+        toast(`已成功匯入並完成模擬：${fmtNum(parsed.rowCount)} 筆（${encoding}）`);
       } catch (err) {
-        $('csvErrorAlert').innerHTML = `<div class="callout callout-red"><div>${escapeHtml(err.message || 'CSV 解析失敗，請檢查檔案格式。')}</div></div>`;
-        toast('CSV 解析失敗');
+        console.error('[CSV Import/Calc Error]', err);
+        state.parsedCsv = prevCsv;
+        state.csvEncoding = prevEnc;
+        state.manualContractKw = prevManualCc;
+        $('cabinetSelect').value = prevCab;
+        $('currentContractKw').value = prevContractKw;
+        $('tariffType').value = prevTariff;
+        $('hasDlb').checked = prevDlb;
+        $('siteName').value = prevSiteName;
+        syncTariffLabels();
+        if (!prevCsv) {
+          $('csvMetaBox').classList.add('hidden');
+        } else {
+          renderCsvMetaBox(prevCsv, prevEnc);
+        }
+        $('csvErrorAlert').innerHTML = `<div class="callout callout-red"><div>${escapeHtml(err.message || 'CSV 解析或模擬失敗，請檢查檔案格式。')}</div></div>`;
+        setCalcStatus(`計算失敗：${err.message || err}`, true);
+        toast('CSV 匯入或模擬失敗');
       }
     };
     reader.onerror = () => {
@@ -418,39 +456,57 @@
   // =========================================================
   // Calculation Trigger
   // =========================================================
+  function runCsvCalcAndRender(parsedCsv, input) {
+    const seq = ++state.calcSeq;
+    const result = window.ZerovaCalc.calculateFromCsv(parsedCsv, input, state.baseParams, state.tariffs);
+    if (seq !== state.calcSeq) return false;
+    state.lastResult = result;
+    $('csvEmptyBanner').classList.add('hidden');
+    $('dashboardResults').classList.remove('hidden');
+    $('manualOnlySection').classList.add('hidden');
+    $('csvOnlySection').classList.remove('hidden');
+    renderDashboard(result, input);
+    const now = new Date().toLocaleTimeString('zh-TW', { hour12: false });
+    setCalcStatus(`已重新計算（${now}・CSV 實測）`);
+    return true;
+  }
+
   function scheduleCalc() {
+    setCalcStatus('計算更新中…');
     clearTimeout(state.calcTimer);
-    state.calcTimer = setTimeout(() => triggerCalc(), state.sourceMode === 'csv' ? 60 : 16);
+    state.calcTimer = setTimeout(() => triggerCalc(), state.sourceMode === 'csv' ? 80 : 16);
   }
 
   function triggerCalc() {
     const seq = ++state.calcSeq;
-    const input = collectInput();
-    $('clientShareLabel').textContent = $('cfgClientShare').value + '%';
+    try {
+      const input = collectInput();
+      $('clientShareLabel').textContent = $('cfgClientShare').value + '%';
 
-    if (state.sourceMode === 'csv') {
-      if (!state.parsedCsv) {
-        $('csvEmptyBanner').classList.remove('hidden');
-        $('dashboardResults').classList.add('hidden');
-        return;
+      if (state.sourceMode === 'csv') {
+        if (!state.parsedCsv) {
+          $('csvEmptyBanner').classList.remove('hidden');
+          $('dashboardResults').classList.add('hidden');
+          setCalcStatus('等待匯入 CSV 檔案');
+          return;
+        }
+        runCsvCalcAndRender(state.parsedCsv, input);
+      } else {
+        const result = window.ZerovaCalc.calculate(input, state.baseParams, state.tariffs);
+        if (seq !== state.calcSeq) return;
+        state.lastResult = result;
+        $('csvEmptyBanner').classList.add('hidden');
+        $('dashboardResults').classList.remove('hidden');
+        $('manualOnlySection').classList.remove('hidden');
+        $('csvOnlySection').classList.add('hidden');
+        renderDashboard(result, input);
+        const now = new Date().toLocaleTimeString('zh-TW', { hour12: false });
+        setCalcStatus(`已重新計算（${now}）`);
       }
-      const result = window.ZerovaCalc.calculateFromCsv(state.parsedCsv, input, state.baseParams, state.tariffs);
-      if (seq !== state.calcSeq) return;
-      state.lastResult = result;
-      $('csvEmptyBanner').classList.add('hidden');
-      $('dashboardResults').classList.remove('hidden');
-      $('manualOnlySection').classList.add('hidden');
-      $('csvOnlySection').classList.remove('hidden');
-      renderDashboard(result, input);
-    } else {
-      const result = window.ZerovaCalc.calculate(input, state.baseParams, state.tariffs);
-      if (seq !== state.calcSeq) return;
-      state.lastResult = result;
-      $('csvEmptyBanner').classList.add('hidden');
-      $('dashboardResults').classList.remove('hidden');
-      $('manualOnlySection').classList.remove('hidden');
-      $('csvOnlySection').classList.add('hidden');
-      renderDashboard(result, input);
+    } catch (err) {
+      console.error('[ROI Calc Error]', err);
+      setCalcStatus(`計算失敗：${err.message || err}`, true);
+      toast('重新計算發生錯誤，請檢視左側紅字提示');
     }
   }
 
@@ -1125,12 +1181,26 @@
     liveIds.forEach(id => {
       const el = $(id);
       if (!el) return;
-      el.addEventListener(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input', () => {
+      const resetManualCc = () => {
         if (id === 'cabinetSelect' || id === 'currentContractKw' || id === 'cfgAllowPenalty' || id === 'hasDlb') {
           state.manualContractKw = null;
         }
-        scheduleCalc();
-      });
+      };
+      if (el.type === 'checkbox' || el.tagName === 'SELECT') {
+        el.addEventListener('change', () => { resetManualCc(); scheduleCalc(); });
+      } else {
+        el.addEventListener('input', () => { resetManualCc(); scheduleCalc(); });
+        el.addEventListener('change', () => { resetManualCc(); triggerCalc(); });
+        el.addEventListener('keydown', e => {
+          if (e.key === 'Enter') { e.preventDefault(); resetManualCc(); triggerCalc(); }
+        });
+      }
+    });
+
+    $('btnRecalc')?.addEventListener('click', () => {
+      clearTimeout(state.calcTimer);
+      triggerCalc();
+      toast('已強制重新計算 ROI');
     });
 
     // Manual target contract slider
@@ -1139,6 +1209,10 @@
       state.manualContractKw = val;
       $('targetContractLabel').textContent = `${fmtNum(val)} kW`;
       scheduleCalc();
+    });
+    $('targetContractRange').addEventListener('change', e => {
+      state.manualContractKw = Number(e.target.value);
+      triggerCalc();
     });
 
     $('sizingTableBody').addEventListener('click', e => {

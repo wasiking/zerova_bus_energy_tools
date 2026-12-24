@@ -1,4 +1,4 @@
-# ZEROVA 儲能投資效益與 ROI 評估工具（GitHub Pages 靜態版 v4）
+# ZEROVA 儲能投資效益與 ROI 評估工具（GitHub Pages 靜態版 v4.1）
 
 純前端靜態網頁（無後端），所有計算公式與 15 分鐘需量逐點 SOC 模擬皆獨立於 `assets/calc-engine.js`，`index.html` 不包含任何計算公式。
 
@@ -29,3 +29,9 @@ Bus_Energy_tool/
 ├── .gitignore
 └── README.md
 ```
+
+## v4.1 修正內容
+
+- **修復匯入 15 分鐘 CSV 後無法重新計算的程式錯誤**：修正 `assets/calc-engine.js` 中 `simulateCsvPointwise()` 回傳物件引用未定義變數 `pNom` 所導致的 `ReferenceError: pNom is not defined`（先前會造成 CSV 資訊卡已顯示、右側切出空白 CSV 區塊，但 KPI 與表格仍停留在舊的手動範例數字）。
+- **原子化模式切換與錯誤還原**：`handleCsvFile()` 改為先完成逐點模擬與渲染確認成功後，才正式切換為 CSV 模式；若中途發生異常會自動還原先前狀態並於左側顯示紅字原因，不再靜默停留在舊數值。
+- **防快取與即時計算狀態提示**：`index.html` 引用之 CSS 與 JS 加上 `?v=4.1` 版本參數；左側輸入卡上方新增 **計算狀態時間戳（`已重新計算 HH:MM:SS`）** 與 **「重新計算」** 按鈕，並補齊所有數字輸入欄的 `change` 與 `Enter` 鍵立即重算綁定。

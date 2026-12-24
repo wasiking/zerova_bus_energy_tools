@@ -1,5 +1,5 @@
 /**
- * ZEROVA BESS ROI — Calculation & 15-Min CSV Engine (Static Edition v4)
+ * ZEROVA BESS ROI — Calculation & 15-Min CSV Engine (Static Edition v4.1)
  * ----------------------------------------------------------------------
  * 所有計算公式與 15 分鐘需量逐點 SOC 模擬皆集中維護於此獨立檔案，不寫在 index.html 內：
  *   1. 四組台電電價（高壓電動車、低壓電動車、高壓二段式、高壓三段式）
@@ -729,7 +729,8 @@
     const effTier = effData.effTier;
     const rates = effData.rates;
 
-    const pMax = n * cfg.unitKw;
+    const pNom = n * cfg.unitKw;
+    const pMax = pNom;
     const eNom = n * cfg.unitKwh;
     const dod = cfg.dodPct / 100;
     const rte = cfg.rtePct / 100;
