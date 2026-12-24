@@ -1,5 +1,5 @@
 /**
- * ZEROVA BESS ROI — Calculation & 15-Min CSV Engine (Static Edition v4.1)
+ * ZEROVA BESS ROI — Calculation & 15-Min CSV Engine (Static Edition v4.2)
  * ----------------------------------------------------------------------
  * 所有計算公式與 15 分鐘需量逐點 SOC 模擬皆集中維護於此獨立檔案，不寫在 index.html 內：
  *   1. 四組台電電價（高壓電動車、低壓電動車、高壓二段式、高壓三段式）
@@ -52,7 +52,7 @@
     if (overrideCfg && typeof overrideCfg === 'object') {
       const numKeys = [
         'unitKw', 'unitKwh', 'costPerKwh', 'buildCostPerCabWan',
-        'epcFixed', 'dodPct', 'rtePct', 'cv', 'degPct', 'omYr',
+        'epcFixed', 'dodPct', 'rtePct', 'cv', 'degPct', 'omPct',
         'adrPerKw', 'resPerKw', 'clientShare', 'shaveFactor', 'maxCabinets'
       ];
       numKeys.forEach(k => {
@@ -74,11 +74,11 @@
       costPerKwh: Math.max(0, toNum(merged.costPerKwh, 10000)),
       buildCostPerCabWan: Math.max(0, toNum(merged.buildCostPerCabWan, 361)),
       epcFixed: Math.max(0, toNum(merged.epcFixed, 5000000)),
-      dodPct: clamp(toNum(merged.dodPct, 90), 50, 100),
-      rtePct: clamp(toNum(merged.rtePct, 88), 60, 98),
+      dodPct: clamp(toNum(merged.dodPct, 100), 50, 100),
+      rtePct: clamp(toNum(merged.rtePct, 91), 60, 98),
       cv: clamp(toNum(merged.cv, 0.20), 0.01, 0.80),
       degPct: clamp(toNum(merged.degPct, 2.5), 0, 10),
-      omYr: Math.max(0, toNum(merged.omYr, 0)),
+      omPct: clamp(toNum(merged.omPct, 3), 0, 20),
       adrPerKw: Math.max(0, toNum(merged.adrPerKw, 400)),
       resPerKw: Math.max(0, toNum(merged.resPerKw, 500)),
       clientShare: clamp(toNum(merged.clientShare, 0.15), 0, 0.80),
@@ -235,8 +235,11 @@
     const adr = includeAdr ? ener.pNom * cfg.adrPerKw : 0;
     const reserve = includeReserve ? ener.pNom * cfg.resPerKw : 0;
 
+    const omYr = ener.capex * (cfg.omPct / 100);
     const pureBtm = ener.touSav + ccNetSav;
-    const totalRev = pureBtm + adr + reserve;
+    const pureNetBtm = pureBtm - omYr;
+    const grossRev = pureBtm + adr + reserve;
+    const totalRev = grossRev - omYr;
     const roiPct = ener.capex > 0 ? (totalRev / ener.capex) * 100 : 0;
     const paybackYr = totalRev > 0 ? ener.capex / totalRev : null;
     const clientShare = totalRev * cfg.clientShare;
@@ -248,11 +251,11 @@
       transferPct: ener.transferPct, touSav: ener.touSav,
       ccGrossSav, penaltyYr, penaltyRawYr: penRaw, dlbSuppressed: false, ccNetSav,
       sShaved, nsShaved, maxPoiKw: Math.max(sShaved, nsShaved), maxOverKw, overCount: 0,
-      adr, reserve, pureBtm, totalRev, clientShare, chgFloor,
+      adr, reserve, omPct: cfg.omPct, omYr, grossRev, pureBtm, pureNetBtm, totalRev, clientShare, chgFloor,
       capex: ener.capex, equipCost: ener.equipCost, epcFixed: cfg.epcFixed,
       roiPct,
-      pureRoiPct: ener.capex > 0 ? (pureBtm / ener.capex) * 100 : 0,
-      purePaybackYr: pureBtm > 0 ? ener.capex / pureBtm : null,
+      pureRoiPct: ener.capex > 0 ? (pureNetBtm / ener.capex) * 100 : 0,
+      purePaybackYr: pureNetBtm > 0 ? ener.capex / pureNetBtm : null,
       paybackYr, escoShare,
       escoRoi: ener.capex > 0 ? (escoShare / ener.capex) * 100 : 0,
       escoPb: escoShare > 0 ? ener.capex / escoShare : null
@@ -270,11 +273,12 @@
   function buildCashflow(sel, cfg) {
     const years = 10;
     const deg = cfg.degPct / 100;
+    const omYr = Number.isFinite(sel.omYr) ? sel.omYr : sel.capex * (cfg.omPct / 100);
     const clientCum = [0];
     const buyCum = [-sel.capex];
     let pbDynamic = null;
     for (let y = 1; y <= years; y++) {
-      const revY = sel.touSav * Math.pow(1 - deg, y - 1) + sel.ccNetSav + sel.adr + sel.reserve - cfg.omYr;
+      const revY = sel.touSav * Math.pow(1 - deg, y - 1) + sel.ccNetSav + sel.adr + sel.reserve - omYr;
       clientCum.push(clientCum[y - 1] + revY * cfg.clientShare);
       const prev = buyCum[y - 1], curr = prev + revY;
       buyCum.push(curr);
@@ -342,7 +346,7 @@
       sourceMode: 'manual',
       meta: {
         unitKw: cfg.unitKw, unitKwh: cfg.unitKwh, costMode: cfg.costMode,
-        maxCabinets: cfg.maxCabinets, clientShare: cfg.clientShare, degPct: cfg.degPct,
+        maxCabinets: cfg.maxCabinets, clientShare: cfg.clientShare, degPct: cfg.degPct, omPct: cfg.omPct, dodPct: cfg.dodPct, rtePct: cfg.rtePct,
         ccStart: ccInfo.startCc, ccMin: ccInfo.minCc, ccStep: ccInfo.stepKw,
         belowHvWarning: ccInfo.belowHvWarning, allowPenaltyOpt: cfg.allowPenaltyOpt, isManualCc
       },
@@ -929,8 +933,11 @@
     const equipCost = cfg.costMode === 'per_kwh' ? eNom * cfg.costPerKwh : n * cfg.buildCostPerCabWan * 10000;
     const capex = equipCost + cfg.epcFixed;
 
+    const omYr = capex * (cfg.omPct / 100);
     const pureBtm = touSav + ccNetSav;
-    const totalRev = pureBtm + adr + reserve;
+    const pureNetBtm = pureBtm - omYr;
+    const grossRev = pureBtm + adr + reserve;
+    const totalRev = grossRev - omYr;
     const roiPct = capex > 0 ? (totalRev / capex) * 100 : 0;
     const paybackYr = totalRev > 0 ? capex / totalRev : null;
     const clientShare = totalRev * cfg.clientShare;
@@ -943,11 +950,11 @@
       maxOverKw: Math.max(0, maxPoiKw - cc),
       overCount: dlbSuppressed ? 0 : overCount,
       rawOverCount: overCount,
-      adr, reserve, pureBtm, totalRev, clientShare, chgFloor,
+      adr, reserve, omPct: cfg.omPct, omYr, grossRev, pureBtm, pureNetBtm, totalRev, clientShare, chgFloor,
       capex, equipCost, epcFixed: cfg.epcFixed,
       roiPct,
-      pureRoiPct: capex > 0 ? (pureBtm / capex) * 100 : 0,
-      purePaybackYr: pureBtm > 0 ? capex / pureBtm : null,
+      pureRoiPct: capex > 0 ? (pureNetBtm / capex) * 100 : 0,
+      purePaybackYr: pureNetBtm > 0 ? capex / pureNetBtm : null,
       paybackYr, escoShare,
       escoRoi: capex > 0 ? (escoShare / capex) * 100 : 0,
       escoPb: escoShare > 0 ? capex / escoShare : null
@@ -1078,7 +1085,7 @@
       sourceMode: 'csv',
       meta: {
         unitKw: cfg.unitKw, unitKwh: cfg.unitKwh, costMode: cfg.costMode,
-        maxCabinets: cfg.maxCabinets, clientShare: cfg.clientShare, degPct: cfg.degPct,
+        maxCabinets: cfg.maxCabinets, clientShare: cfg.clientShare, degPct: cfg.degPct, omPct: cfg.omPct, dodPct: cfg.dodPct, rtePct: cfg.rtePct,
         ccStart: ccInfo.startCc, ccMin: ccInfo.minCc, ccStep: ccInfo.stepKw,
         belowHvWarning: ccInfo.belowHvWarning, allowPenaltyOpt: cfg.allowPenaltyOpt, isManualCc,
         excludeOverlapStart
@@ -1184,7 +1191,7 @@
     defaultParams: {
       brandName: 'ZEROVA', toolTitle: '儲能投資效益與 ROI 評估工具', toolSubtitle: '通用版表後儲能 ROI 試算｜支援代表月份與 15 分鐘需量表分析',
       unitKw: 125, unitKwh: 261, costMode: 'per_kwh', costPerKwh: 10000, buildCostPerCabWan: 361, epcFixed: 5000000,
-      dodPct: 90, rtePct: 88, cv: 0.20, degPct: 2.5, omYr: 0, adrPerKw: 400, resPerKw: 500,
+      dodPct: 100, rtePct: 91, cv: 0.20, degPct: 2.5, omPct: 3, adrPerKw: 400, resPerKw: 500,
       clientShare: 0.15, shaveFactor: 0.60, allowPenaltyOpt: false, maxCabinets: 8
     }
   };

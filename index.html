@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ZEROVA 儲能投資效益與 ROI 評估工具｜通用版</title>
   <meta name="description" content="通用版表後儲能與 ESCO 分潤 ROI 試算工具，支援手動輸入代表月份與匯入台電 15 分鐘需量表 CSV 兩種模式切換，自 800kW 起自動尋優契約容量與儲能配置。" />
-  <link rel="stylesheet" href="./assets/styles.css?v=4.1" />
+  <link rel="stylesheet" href="./assets/styles.css?v=4.2" />
 </head>
 <body>
 
@@ -13,9 +13,10 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="brand-mark">Z</div>
+        <img src="./assets/zerova-logo-white.svg?v=4.2" alt="ZEROVA" width="113" height="22" class="brand-logo" />
+        <div class="brand-sep" aria-hidden="true"></div>
         <div class="brand-text">
-          <h1 id="appBrandTitle">ZEROVA 儲能投資效益與 ROI 評估工具</h1>
+          <h1 id="appBrandTitle">儲能投資效益與 ROI 評估工具</h1>
           <span id="appBrandSubtitle">通用版表後儲能 ROI 試算｜支援代表月份與 15 分鐘需量表分析</span>
         </div>
       </div>
@@ -275,9 +276,9 @@
             </div>
             <div class="grid-2">
               <div class="field"><label for="cfgEpcFixedWan">固定機電併網費 (萬)</label><input type="number" id="cfgEpcFixedWan" min="0" step="10" /></div>
-              <div class="field"><label for="cfgOmWan">年維運保險 (萬)</label><input type="number" id="cfgOmWan" min="0" step="1" /></div>
-              <div class="field"><label for="cfgDod">可用 DoD (%)</label><input type="number" id="cfgDod" min="50" max="100" /></div>
-              <div class="field"><label for="cfgRte">系統效率 RTE (%)</label><input type="number" id="cfgRte" min="60" max="98" /></div>
+              <div class="field"><label for="cfgOmPct">年維運保險 (%)</label><input type="number" id="cfgOmPct" min="0" max="20" step="0.1" value="3" /></div>
+              <div class="field"><label for="cfgDod">可用 DoD (%)</label><input type="number" id="cfgDod" min="50" max="100" value="100" /></div>
+              <div class="field"><label for="cfgRte">系統效率 RTE (%)</label><input type="number" id="cfgRte" min="60" max="98" value="91" /></div>
               <div class="field"><label for="cfgCv">日尖峰波動 CV</label><input type="number" id="cfgCv" min="0.01" max="0.80" step="0.01" /></div>
               <div class="field"><label for="cfgDeg">電池年衰減 (%)</label><input type="number" id="cfgDeg" min="0" max="10" step="0.1" /></div>
               <div class="field"><label for="cfgAdrPerKw">ADR (元/kW/年)</label><input type="number" id="cfgAdrPerKw" min="0" step="50" /></div>
@@ -327,7 +328,8 @@
         <div class="print-header">
           <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;">
             <div>
-              <h2 style="margin:0;font-size:19px;color:#0c1f3d;" id="printSiteTitle">儲能投資效益評估摘要</h2>
+              <img src="./assets/zerova-logo-teal.svg?v=4.2" alt="ZEROVA" width="103" height="20" class="print-logo" />
+              <h2 style="margin:0;font-size:18px;color:#0c1f3d;" id="printSiteTitle">儲能投資效益評估摘要</h2>
               <div style="font-size:11px;color:#475569;" id="printMetaLine">馳諾瓦科技 Zerova Technologies</div>
             </div>
             <div style="font-size:11px;color:#475569;text-align:right;" id="printDate"></div>
@@ -359,7 +361,7 @@
             <div class="kpi-sub" id="kpiCcSub">—</div>
           </div>
           <div class="kpi-card green">
-            <div class="kpi-label" id="kpiRevLabel">年度複合總效益</div>
+            <div class="kpi-label" id="kpiRevLabel">年度淨複合效益</div>
             <div class="kpi-value green" id="kpiRev">—</div>
             <div class="kpi-sub" id="kpiRevSub">—</div>
           </div>
@@ -412,7 +414,7 @@
                   <th>TOU 淨節費</th>
                   <th>淨 CC 節費</th>
                   <th>總建置 CAPEX</th>
-                  <th>年度總效益</th>
+                  <th>年度淨效益</th>
                   <th>年化 ROI</th>
                   <th>回收期</th>
                   <th>判定</th>
@@ -438,7 +440,7 @@
                   <th>基本費節省</th>
                   <th>預估超約罰款</th>
                   <th>淨 CC 節費</th>
-                  <th>年度總效益</th>
+                  <th>年度淨效益</th>
                   <th>年化 ROI</th>
                   <th>狀態</th>
                 </tr>
@@ -640,7 +642,7 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./assets/calc-engine.js?v=4.1"></script>
-  <script src="./assets/app.js?v=4.1"></script>
+  <script src="./assets/calc-engine.js?v=4.2"></script>
+  <script src="./assets/app.js?v=4.2"></script>
 </body>
 </html>

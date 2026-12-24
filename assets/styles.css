@@ -1,4 +1,4 @@
-/* ZEROVA BESS ROI Calculator — Static Edition v4 */
+/* ZEROVA BESS ROI Calculator — Static Edition v4.2 */
 :root {
   --bg: #f4f7fb;
   --bg-card: #ffffff;
@@ -565,4 +565,36 @@ table.data-table tr.row-total td {
   border-radius: 8px;
   font-size: 12px;
   margin-bottom: 14px;
+}
+
+
+/* v4.2 Official ZEROVA Vector Logo (123:24 aspect ratio) */
+.brand { gap: 0; }
+.brand-logo {
+  width: 113px;
+  height: 22px;
+  aspect-ratio: 123 / 24;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+  margin-right: 14px;
+}
+.brand-sep {
+  width: 1px;
+  height: 26px;
+  background: rgba(255, 255, 255, 0.24);
+  flex-shrink: 0;
+  margin-right: 14px;
+}
+.print-logo {
+  width: 103px;
+  height: 20px;
+  aspect-ratio: 123 / 24;
+  object-fit: contain;
+  display: block;
+  margin-bottom: 6px;
+}
+@media (max-width: 680px) {
+  .brand-logo { width: 92px; height: 18px; margin-right: 10px; }
+  .brand-sep { height: 20px; margin-right: 10px; }
 }

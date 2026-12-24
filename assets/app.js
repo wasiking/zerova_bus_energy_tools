@@ -1,5 +1,5 @@
 /**
- * ZEROVA BESS ROI Calculator — Frontend UI Controller (Static Edition v4.1)
+ * ZEROVA BESS ROI Calculator — Frontend UI Controller (Static Edition v4.2)
  * ------------------------------------------------------------------------
  * 計算公式與 15 分鐘需量逐點 SOC 模擬皆已獨立於 assets/calc-engine.js；
  * index.html 僅含乾淨頁面結構與欄位 ID，不包含計算公式。
@@ -57,32 +57,34 @@
     return res.json();
   }
 
-  function getRevenueLabels(includeAdr, includeReserve) {
+  function getRevenueLabels(includeAdr, includeReserve, omPct = 0) {
+    const hasOm = omPct > 0.001;
+    const omTag = hasOm ? `扣維運 ${omPct.toFixed(1)}%` : '';
     if (includeAdr && includeReserve) {
       return {
-        kpi: '年度複合總效益（四合一）',
-        tableRow: '四合一複合總效益',
-        escoRow: '四合一複合收益（含 ADR ＋ 即時備轉）'
+        kpi: hasOm ? '年度淨複合效益（扣維運）' : '年度複合總效益（四合一）',
+        tableRow: hasOm ? `四合一淨複合效益（已${omTag}）` : '四合一複合總效益',
+        escoRow: hasOm ? `四合一淨複合收益（已${omTag}）` : '四合一複合收益（含 ADR ＋ 即時備轉）'
       };
     }
     if (includeAdr) {
       return {
-        kpi: '年度總效益（含 ADR）',
-        tableRow: '三合一總效益（TOU ＋ CC ＋ ADR）',
-        escoRow: '三合一收益（TOU ＋ CC ＋ ADR）'
+        kpi: hasOm ? '年度淨效益（含 ADR 扣維運）' : '年度總效益（含 ADR）',
+        tableRow: hasOm ? `三合一淨效益（已${omTag}）` : '三合一總效益（TOU ＋ CC ＋ ADR）',
+        escoRow: hasOm ? `三合一淨收益（已${omTag}）` : '三合一收益（TOU ＋ CC ＋ ADR）'
       };
     }
     if (includeReserve) {
       return {
-        kpi: '年度總效益（含即時備轉）',
-        tableRow: '三合一總效益（TOU ＋ CC ＋ 即時備轉）',
-        escoRow: '三合一收益（TOU ＋ CC ＋ 即時備轉）'
+        kpi: hasOm ? '年度淨效益（含備轉扣維運）' : '年度總效益（含即時備轉）',
+        tableRow: hasOm ? `三合一淨效益（已${omTag}）` : '三合一總效益（TOU ＋ CC ＋ 即時備轉）',
+        escoRow: hasOm ? `三合一淨收益（已${omTag}）` : '三合一收益（TOU ＋ CC ＋ 即時備轉）'
       };
     }
     return {
-      kpi: '純表後年節費（TOU+CC）',
-      tableRow: '純表後總效益（TOU ＋ CC）',
-      escoRow: '純表後收益（TOU ＋ CC）'
+      kpi: hasOm ? '純表後淨效益（扣維運）' : '純表後年節費（TOU+CC）',
+      tableRow: hasOm ? `純表後淨效益（已${omTag}）` : '純表後總效益（TOU ＋ CC）',
+      escoRow: hasOm ? `純表後淨收益（已${omTag}）` : '純表後收益（TOU ＋ CC）'
     };
   }
 
@@ -102,7 +104,7 @@
       toast('已改用內建預設電價與參數資料');
     }
 
-    $('appBrandTitle').textContent = `${state.baseParams.brandName || 'ZEROVA'} ${state.baseParams.toolTitle || '儲能投資效益與 ROI 評估工具'}`;
+    $('appBrandTitle').textContent = state.baseParams.toolTitle || '儲能投資效益與 ROI 評估工具';
     $('appBrandSubtitle').textContent = state.baseParams.toolSubtitle || '通用版表後儲能 ROI 試算｜支援代表月份與 15 分鐘需量表分析';
 
     fillParamInputs(state.baseParams);
@@ -178,9 +180,9 @@
     $('cfgCostPerKwh').value = cfg.costPerKwh ?? 10000;
     $('cfgBuildCostPerCabWan').value = cfg.buildCostPerCabWan ?? 361;
     $('cfgEpcFixedWan').value = (cfg.epcFixed ?? 5000000) / 10000;
-    $('cfgOmWan').value = (cfg.omYr ?? 0) / 10000;
-    $('cfgDod').value = cfg.dodPct ?? 90;
-    $('cfgRte').value = cfg.rtePct ?? 88;
+    $('cfgOmPct').value = cfg.omPct ?? 3;
+    $('cfgDod').value = cfg.dodPct ?? 100;
+    $('cfgRte').value = cfg.rtePct ?? 91;
     $('cfgCv').value = cfg.cv ?? 0.20;
     $('cfgDeg').value = cfg.degPct ?? 2.5;
     $('cfgAdrPerKw').value = cfg.adrPerKw ?? 400;
@@ -200,9 +202,9 @@
       costPerKwh: numVal('cfgCostPerKwh', 10000),
       buildCostPerCabWan: numVal('cfgBuildCostPerCabWan', 361),
       epcFixed: numVal('cfgEpcFixedWan', 500) * 10000,
-      omYr: numVal('cfgOmWan', 0) * 10000,
-      dodPct: numVal('cfgDod', 90),
-      rtePct: numVal('cfgRte', 88),
+      omPct: numVal('cfgOmPct', 3),
+      dodPct: numVal('cfgDod', 100),
+      rtePct: numVal('cfgRte', 91),
       cv: numVal('cfgCv', 0.20),
       degPct: numVal('cfgDeg', 2.5),
       adrPerKw: numVal('cfgAdrPerKw', 400),
@@ -520,17 +522,18 @@
     const siteLabel = userInput.siteName || '未命名評估案場';
     const toolTitle = state.baseParams.toolTitle || '儲能投資效益與 ROI 評估工具';
     const epcWan = cfg.epcFixed / 10000;
-    const revLbls = getRevenueLabels(demand.includeAdr, demand.includeReserve);
+    const revLbls = getRevenueLabels(demand.includeAdr, demand.includeReserve, cfg.omPct);
 
     populateCabinetSelect(meta);
     syncContractSlider(meta, sel.cc);
 
     // Formula preview line
+    const omPreview = cfg.omPct > 0 ? `｜年維運保險 ${cfg.omPct.toFixed(1)}%（依總建置成本）` : '';
     if (meta.costMode === 'per_kwh') {
       const cabWan = (meta.unitKwh * cfg.costPerKwh) / 10000;
-      $('capexFormulaPreview').textContent = `單櫃設備 ${cabWan.toFixed(1)} 萬（${meta.unitKwh} 度 × ${fmtNum(cfg.costPerKwh)} 元）${epcWan > 0 ? ` ＋ 固定機電 ${fmtNum(epcWan)} 萬` : ''}`;
+      $('capexFormulaPreview').textContent = `單櫃設備 ${cabWan.toFixed(1)} 萬（${meta.unitKwh} 度 × ${fmtNum(cfg.costPerKwh)} 元）${epcWan > 0 ? ` ＋ 固定機電 ${fmtNum(epcWan)} 萬` : ''}${omPreview}`;
     } else {
-      $('capexFormulaPreview').textContent = `總建置成本 = 櫃數 × ${fmtNum(cfg.buildCostPerCabWan, 1)} 萬/櫃${epcWan > 0 ? ` ＋ 固定機電 ${fmtNum(epcWan)} 萬` : ''}`;
+      $('capexFormulaPreview').textContent = `總建置成本 = 櫃數 × ${fmtNum(cfg.buildCostPerCabWan, 1)} 萬/櫃${epcWan > 0 ? ` ＋ 固定機電 ${fmtNum(epcWan)} 萬` : ''}${omPreview}`;
     }
 
     // Print & page title
@@ -581,12 +584,18 @@
     $('kpiRev').textContent = fmtWan(sel.totalRev);
     const billCutPct = demand.baseTotal > 0 ? ((sel.touSav + sel.ccNetSav + sel.adr) / demand.baseTotal) * 100 : 0;
     let revSub = `台電電費單減少約 ${billCutPct.toFixed(1)}%（純表後）`;
-    if (demand.includeAdr && demand.includeReserve) revSub = `台電電費單減少約 ${billCutPct.toFixed(1)}% ＋ 聚合交易`;
-    else if (demand.includeAdr) revSub = `台電電費單減少約 ${billCutPct.toFixed(1)}%（含 ADR 扣減）`;
-    else if (demand.includeReserve) revSub = `電費單減少約 ${billCutPct.toFixed(1)}% ＋ 即時備轉`;
+    if (sel.omYr > 0.01) {
+      revSub = `毛效益 ${fmtWan(sel.grossRev)} － 維運 ${fmtWan(sel.omYr)}（電費降 ${billCutPct.toFixed(1)}%）`;
+    } else if (demand.includeAdr && demand.includeReserve) {
+      revSub = `台電電費單減少約 ${billCutPct.toFixed(1)}% ＋ 聚合交易`;
+    } else if (demand.includeAdr) {
+      revSub = `台電電費單減少約 ${billCutPct.toFixed(1)}%（含 ADR 扣減）`;
+    } else if (demand.includeReserve) {
+      revSub = `電費單減少約 ${billCutPct.toFixed(1)}% ＋ 即時備轉`;
+    }
     $('kpiRevSub').textContent = revSub;
 
-    $('kpiRoi').textContent = sel.totalRev > 0 ? `${sel.roiPct.toFixed(1)}%` : '—';
+    $('kpiRoi').textContent = Number.isFinite(sel.roiPct) ? `${sel.roiPct.toFixed(1)}%` : '—';
     $('kpiRoiSub').textContent = `回收期 ${sel.paybackYr ? sel.paybackYr.toFixed(2) + ' 年' : '—'}｜CAPEX ${fmtWan(sel.capex, 0)}`;
 
     // Bloated existing contract callout
@@ -716,12 +725,19 @@
         <td>-${fmtNtd(sel.reserve)}</td>
         <td class="text-green"><strong>+${fmtNtd(sel.reserve)}</strong></td>
       </tr>` : ''}
-      ${(demand.includeAdr || demand.includeReserve) ? `
+      ${sel.omYr > 0.01 ? `
+      <tr>
+        <td>年維運保險費（${fmtWan(sel.capex, 0)} × ${sel.omPct.toFixed(1)}%）</td>
+        <td>—</td>
+        <td class="text-red">${fmtNtd(sel.omYr)}</td>
+        <td class="text-red">-${fmtNtd(sel.omYr)}</td>
+      </tr>` : ''}
+      ${(demand.includeAdr || demand.includeReserve || sel.omYr > 0.01) ? `
       <tr class="row-highlight">
         <td>${revLbls.tableRow}</td>
         <td>—</td>
         <td>電費單降幅約 ${billCutPct.toFixed(1)}%</td>
-        <td class="text-green"><strong>+${fmtNtd(sel.totalRev)} / 年</strong></td>
+        <td class="${sel.totalRev >= 0 ? 'text-green' : 'text-red'}"><strong>${sel.totalRev >= 0 ? '+' : ''}${fmtNtd(sel.totalRev)} / 年</strong></td>
       </tr>` : ''}
     `;
 
@@ -734,9 +750,16 @@
         <td>設備 ${fmtWan(sel.equipCost, 0)}${sel.epcFixed > 0 ? ` ＋ 固定機電 ${fmtWan(sel.epcFixed, 0)}` : ''}</td>
         <td>—</td>
       </tr>
+      ${sel.omYr > 0.01 ? `
       <tr>
-        <td>純表後收益（TOU ＋ 淨 CC）</td>
-        <td>${fmtWan(sel.pureBtm)} / 年</td>
+        <td>年維運保險費（總建置成本 × ${sel.omPct.toFixed(1)}%）</td>
+        <td class="text-red">-${fmtWan(sel.omYr, 2)} / 年</td>
+        <td class="text-red">-${sel.omPct.toFixed(1)}%</td>
+        <td>—</td>
+      </tr>` : ''}
+      <tr>
+        <td>純表後${sel.omYr > 0.01 ? '淨' : ''}收益（TOU ＋ 淨 CC${sel.omYr > 0.01 ? ' － 維運' : ''}）</td>
+        <td>${fmtWan(sel.pureNetBtm)} / 年</td>
         <td>${sel.pureRoiPct.toFixed(1)}%</td>
         <td>${sel.purePaybackYr ? sel.purePaybackYr.toFixed(2) + ' 年' : '—'}</td>
       </tr>
@@ -779,7 +802,7 @@
 
     renderCcSweepChart(ccSweep, demand.optimalCcForSelN, sel.cc);
     renderSizingChart(cabinetRows, bestCabinetN, sel.n);
-    renderRevenueChart(sel, demand.includeAdr, demand.includeReserve);
+    renderRevenueChart(sel, demand.includeAdr, demand.includeReserve, meta);
     renderCashflowChart(cashflow, meta);
     renderTariffRef();
   }
@@ -1023,20 +1046,23 @@
       g += `<circle cx="${p.x}" cy="${p.y}" r="${p.n === bestN || p.n === selN ? 5 : 3.4}" fill="#fff" stroke="#059669" stroke-width="2.2"/>`;
       if (p.n === bestN) g += `<text x="${p.x}" y="${Math.max(18, p.y - 9)}" text-anchor="middle" fill="#059669" font-size="10" font-weight="800">${p.val.toFixed(1)}%</text>`;
     });
-    g += `<rect x="${padL}" y="4" width="10" height="8" rx="2" fill="#0052cc"/><text x="${padL + 14}" y="12" fill="${txtSoft}" font-size="10">年總效益（左軸）</text>`;
+    g += `<rect x="${padL}" y="4" width="10" height="8" rx="2" fill="#0052cc"/><text x="${padL + 14}" y="12" fill="${txtSoft}" font-size="10">年淨效益（左軸）</text>`;
     g += `<line x1="${padL + 112}" y1="8" x2="${padL + 128}" y2="8" stroke="#059669" stroke-width="2.4"/><text x="${padL + 132}" y="12" fill="${txtSoft}" font-size="10">ROI %（右軸）</text>`;
 
     $('chartSizing').innerHTML = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${g}</svg>`;
   }
 
-  function renderRevenueChart(sel, includeAdr, includeReserve) {
-    $('revTotalBadge').textContent = fmtWan(sel.totalRev) + ' / 年';
+  function renderRevenueChart(sel, includeAdr, includeReserve, meta) {
+    const hasOm = sel.omYr > 0.01;
+    $('revTotalBadge').textContent = (hasOm ? '淨 ' : '') + fmtWan(sel.totalRev) + ' / 年';
     const parts = [];
     if (includeAdr) parts.push('ADR');
     if (includeReserve) parts.push('表後即時備轉');
+    const effNote = `DoD ${meta.dodPct}% / RTE ${meta.rtePct}%`;
+    const omNote = hasOm ? `；百分比係相對毛效益 ${fmtWan(sel.grossRev)}（已扣維運 ${fmtWan(sel.omYr)}）` : '';
     $('revFootnote').textContent = parts.length > 0
-      ? `註：${sel.n} 櫃 ${fmtNum(sel.pNom)} kW / ${fmtNum(sel.eNom)} kWh（已計入系統往返效率損耗）；${parts.join('與')}為市場保守推估值。`
-      : `註：${sel.n} 櫃 ${fmtNum(sel.pNom)} kW / ${fmtNum(sel.eNom)} kWh（已計入系統往返效率損耗）；目前僅計純表後電費節省。`;
+      ? `註：${sel.n} 櫃 ${fmtNum(sel.pNom)} kW / ${fmtNum(sel.eNom)} kWh（${effNote}）；${parts.join('與')}為市場保守推估值${omNote}。`
+      : `註：${sel.n} 櫃 ${fmtNum(sel.pNom)} kW / ${fmtNum(sel.eNom)} kWh（${effNote}）；目前僅計純表後電費節省${omNote}。`;
 
     const items = [
       { label: 'TOU 時間電價套利', sub: `移轉率 ${sel.transferPct.toFixed(1)}%`, val: sel.touSav, color: '#0052cc' },
@@ -1044,14 +1070,16 @@
     ];
     if (includeReserve) items.push({ label: '表後即時備轉收益', sub: '聚合交易平台保守估算', val: sel.reserve, color: '#059669' });
     if (includeAdr) items.push({ label: 'ADR 需量交易平台', sub: '需量反應帳單扣減估算', val: sel.adr, color: '#10b981' });
+    if (hasOm) items.push({ label: '年維運保險（扣項）', sub: `建置成本 × ${sel.omPct.toFixed(1)}%`, val: -sel.omYr, color: '#dc2626' });
 
-    const maxV = Math.max(...items.map(it => Math.abs(it.val)), sel.totalRev, 1);
+    const denom = hasOm ? Math.max(sel.grossRev, 1) : Math.max(sel.totalRev, 1);
+    const maxV = Math.max(...items.map(it => Math.abs(it.val)), denom, 1);
     const trackBg = cssVar('--bg-subtle'), txtC = cssVar('--text'), softC = cssVar('--text-soft');
-    const rowH = 56, svgH = items.length * rowH + 14;
+    const rowH = 54, svgH = items.length * rowH + 14;
     const g = items.map((it, idx) => {
       const y = 12 + idx * rowH;
-      const pct = sel.totalRev > 0 ? (it.val / sel.totalRev) * 100 : 0;
-      const barW = Math.max(0, Math.min(1, Math.max(0, it.val) / maxV)) * 215;
+      const pct = (it.val / denom) * 100;
+      const barW = Math.max(0, Math.min(1, Math.abs(it.val) / maxV)) * 215;
       const col = it.val < 0 ? '#dc2626' : it.color;
       return `<text x="4" y="${y + 18}" fill="${txtC}" font-size="13" font-weight="700">${it.label}</text>
         <text x="4" y="${y + 36}" fill="${softC}" font-size="10.5">${it.sub}</text>
@@ -1065,7 +1093,7 @@
 
   function renderCashflowChart(cf, meta) {
     const years = cf.years || 10;
-    $('cfSub').textContent = `計入電池年衰減約 ${meta.degPct}%`;
+    $('cfSub').textContent = `計入電池年衰減 ${meta.degPct}%｜年維運保險 ${meta.omPct.toFixed(1)}%`;
 
     const allVals = [...cf.buyCum, ...cf.clientCum, 0];
     const minV = Math.min(...allVals), maxV = Math.max(...allVals, 1000000);
@@ -1174,7 +1202,7 @@
       'summerOffpeakKwh', 'summerMaxKw', 'nonsummerMonth', 'nonsummerPeakKwh',
       'nonsummerOffpeakKwh', 'nonsummerMaxKw', 'hasDlb', 'includeAdr', 'includeReserve',
       'excludeOverlapStart', 'cabinetSelect', 'cfgUnitKw', 'cfgUnitKwh', 'cfgCostPerKwh',
-      'cfgBuildCostPerCabWan', 'cfgEpcFixedWan', 'cfgOmWan', 'cfgDod', 'cfgRte', 'cfgCv',
+      'cfgBuildCostPerCabWan', 'cfgEpcFixedWan', 'cfgOmPct', 'cfgDod', 'cfgRte', 'cfgCv',
       'cfgDeg', 'cfgAdrPerKw', 'cfgResPerKw', 'cfgShaveFactor', 'cfgMaxCab', 'cfgClientShare',
       'cfgAllowPenalty'
     ];

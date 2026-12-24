@@ -9,15 +9,15 @@
   "costPerKwh": 10000,
   "buildCostPerCabWan": 361,
   "epcFixed": 5000000,
-  "dodPct": 90,
-  "rtePct": 88,
+  "dodPct": 100,
+  "rtePct": 91,
   "cv": 0.2,
   "degPct": 2.5,
-  "omYr": 0,
   "adrPerKw": 400,
   "resPerKw": 500,
   "clientShare": 0.15,
   "shaveFactor": 0.6,
   "allowPenaltyOpt": false,
-  "maxCabinets": 8
+  "maxCabinets": 8,
+  "omPct": 3
 }
