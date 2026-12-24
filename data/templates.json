@@ -1,320 +1,87 @@
 {
-  "fleet_demo": {
-    "label": "範例：大型電動車隊場站",
-    "siteName": "示範企業－電動車隊充電站",
-    "clientContact": "",
-    "salesOwner": "",
-    "quoteNo": "",
-    "notes": "",
+  "ev_fleet_demo": {
+    "label": "範例：電動車隊充電站（高壓電動車）",
+    "siteName": "示範場站－電動車隊充電區",
     "tariffType": "EV_HV_2TIER",
     "currentContractKw": 1500,
-    "summerMonths": 4,
-    "nonsummerMonths": 8,
-    "summerPeakKwh": 98000,
-    "summerOffpeakKwh": 262000,
+    "summerMonth": 7,
+    "summerPeakKwh": 26000,
+    "summerSemiKwh": 0,
+    "summerOffpeakKwh": 66000,
     "summerMaxKw": 850,
-    "nonsummerPeakKwh": 172000,
-    "nonsummerOffpeakKwh": 468000,
+    "nonsummerMonth": 10,
+    "nonsummerPeakKwh": 23000,
+    "nonsummerOffpeakKwh": 61000,
     "nonsummerMaxKw": 700,
     "hasDlb": true,
-    "includeAncillary": true,
-    "targetContractKw": 600,
-    "cabinetSelect": "auto",
-    "chargerCount": 8,
-    "chargerRatedKw": 240,
-    "transformerKva": 2000,
-    "overContractFeeYr": 0,
-    "growthPct": 100,
-    "actualBillNtd": "",
-    "singleMonth": 7,
-    "singlePeakKwh": 25000,
-    "singleOffpeakKwh": 66000,
-    "singleMaxKw": 850,
-    "monthly": [
-      {
-        "m": 1,
-        "pk": 21000,
-        "off": 57000,
-        "max": 610
-      },
-      {
-        "m": 2,
-        "pk": 16000,
-        "off": 52000,
-        "max": 580
-      },
-      {
-        "m": 3,
-        "pk": 22500,
-        "off": 59000,
-        "max": 620
-      },
-      {
-        "m": 4,
-        "pk": 22500,
-        "off": 59000,
-        "max": 640
-      },
-      {
-        "m": 5,
-        "pk": 21500,
-        "off": 60000,
-        "max": 680
-      },
-      {
-        "m": 6,
-        "pk": 24000,
-        "off": 64000,
-        "max": 760
-      },
-      {
-        "m": 7,
-        "pk": 26000,
-        "off": 66000,
-        "max": 850
-      },
-      {
-        "m": 8,
-        "pk": 24500,
-        "off": 66000,
-        "max": 820
-      },
-      {
-        "m": 9,
-        "pk": 23500,
-        "off": 66000,
-        "max": 740
-      },
-      {
-        "m": 10,
-        "pk": 23000,
-        "off": 61000,
-        "max": 700
-      },
-      {
-        "m": 11,
-        "pk": 22500,
-        "off": 60000,
-        "max": 660
-      },
-      {
-        "m": 12,
-        "pk": 23000,
-        "off": 60000,
-        "max": 650
-      }
-    ]
+    "includeAncillary": true
   },
-  "hub_demo": {
-    "label": "範例：商用快充樞紐站",
-    "siteName": "示範企業－商用快充樞紐站",
-    "clientContact": "",
-    "salesOwner": "",
-    "quoteNo": "",
-    "notes": "",
+  "ev_hub_demo": {
+    "label": "範例：商用快充樞紐站（高壓電動車）",
+    "siteName": "示範場站－商用快充樞紐站",
     "tariffType": "EV_HV_2TIER",
     "currentContractKw": 1200,
-    "summerMonths": 4,
-    "nonsummerMonths": 8,
-    "summerPeakKwh": 62000,
-    "summerOffpeakKwh": 158000,
+    "summerMonth": 8,
+    "summerPeakKwh": 15500,
+    "summerSemiKwh": 0,
+    "summerOffpeakKwh": 40000,
     "summerMaxKw": 680,
-    "nonsummerPeakKwh": 110000,
-    "nonsummerOffpeakKwh": 290000,
+    "nonsummerMonth": 11,
+    "nonsummerPeakKwh": 14000,
+    "nonsummerOffpeakKwh": 37000,
     "nonsummerMaxKw": 590,
     "hasDlb": true,
-    "includeAncillary": true,
-    "targetContractKw": 600,
-    "cabinetSelect": "auto",
-    "chargerCount": 6,
-    "chargerRatedKw": 180,
-    "transformerKva": 1500,
-    "overContractFeeYr": 0,
-    "growthPct": 100,
-    "actualBillNtd": "",
-    "singleMonth": 7,
-    "singlePeakKwh": 16000,
-    "singleOffpeakKwh": 40000,
-    "singleMaxKw": 680,
-    "monthly": [
-      {
-        "m": 1,
-        "pk": 13500,
-        "off": 36000,
-        "max": 520
-      },
-      {
-        "m": 2,
-        "pk": 10500,
-        "off": 33000,
-        "max": 490
-      },
-      {
-        "m": 3,
-        "pk": 14500,
-        "off": 36500,
-        "max": 540
-      },
-      {
-        "m": 4,
-        "pk": 14500,
-        "off": 36500,
-        "max": 550
-      },
-      {
-        "m": 5,
-        "pk": 14000,
-        "off": 37000,
-        "max": 590
-      },
-      {
-        "m": 6,
-        "pk": 15000,
-        "off": 39000,
-        "max": 630
-      },
-      {
-        "m": 7,
-        "pk": 16500,
-        "off": 40000,
-        "max": 680
-      },
-      {
-        "m": 8,
-        "pk": 15500,
-        "off": 40000,
-        "max": 660
-      },
-      {
-        "m": 9,
-        "pk": 15000,
-        "off": 39000,
-        "max": 610
-      },
-      {
-        "m": 10,
-        "pk": 14500,
-        "off": 37000,
-        "max": 570
-      },
-      {
-        "m": 11,
-        "pk": 14000,
-        "off": 37000,
-        "max": 550
-      },
-      {
-        "m": 12,
-        "pk": 14500,
-        "off": 37000,
-        "max": 540
-      }
-    ]
+    "includeAncillary": true
+  },
+  "hv2_factory_demo": {
+    "label": "範例：一般工廠（高壓二段式）",
+    "siteName": "示範廠區－高壓二段式案場",
+    "tariffType": "HV_2TIER",
+    "currentContractKw": 1200,
+    "summerMonth": 7,
+    "summerPeakKwh": 85000,
+    "summerSemiKwh": 0,
+    "summerOffpeakKwh": 65000,
+    "summerMaxKw": 950,
+    "nonsummerMonth": 10,
+    "nonsummerPeakKwh": 72000,
+    "nonsummerOffpeakKwh": 58000,
+    "nonsummerMaxKw": 780,
+    "hasDlb": false,
+    "includeAncillary": true
+  },
+  "hv3_factory_demo": {
+    "label": "範例：製造廠區（高壓三段式）",
+    "siteName": "示範廠區－高壓三段式案場",
+    "tariffType": "HV_3TIER",
+    "currentContractKw": 1500,
+    "summerMonth": 7,
+    "summerPeakKwh": 36000,
+    "summerSemiKwh": 49000,
+    "summerOffpeakKwh": 65000,
+    "summerMaxKw": 950,
+    "nonsummerMonth": 10,
+    "nonsummerPeakKwh": 72000,
+    "nonsummerOffpeakKwh": 58000,
+    "nonsummerMaxKw": 780,
+    "hasDlb": false,
+    "includeAncillary": true
   },
   "blank": {
     "label": "空白案場（現場手填）",
     "siteName": "",
-    "clientContact": "",
-    "salesOwner": "",
-    "quoteNo": "",
-    "notes": "",
     "tariffType": "EV_HV_2TIER",
     "currentContractKw": 1000,
-    "summerMonths": 4,
-    "nonsummerMonths": 8,
+    "summerMonth": 7,
     "summerPeakKwh": 0,
+    "summerSemiKwh": 0,
     "summerOffpeakKwh": 0,
     "summerMaxKw": 0,
+    "nonsummerMonth": 10,
     "nonsummerPeakKwh": 0,
     "nonsummerOffpeakKwh": 0,
     "nonsummerMaxKw": 0,
     "hasDlb": true,
-    "includeAncillary": true,
-    "targetContractKw": 600,
-    "cabinetSelect": "auto",
-    "chargerCount": 0,
-    "chargerRatedKw": 240,
-    "transformerKva": 0,
-    "overContractFeeYr": 0,
-    "growthPct": 100,
-    "actualBillNtd": "",
-    "singleMonth": 7,
-    "singlePeakKwh": 0,
-    "singleOffpeakKwh": 0,
-    "singleMaxKw": 0,
-    "monthly": [
-      {
-        "m": 1,
-        "pk": "",
-        "off": "",
-        "max": ""
-      },
-      {
-        "m": 2,
-        "pk": "",
-        "off": "",
-        "max": ""
-      },
-      {
-        "m": 3,
-        "pk": "",
-        "off": "",
-        "max": ""
-      },
-      {
-        "m": 4,
-        "pk": "",
-        "off": "",
-        "max": ""
-      },
-      {
-        "m": 5,
-        "pk": "",
-        "off": "",
-        "max": ""
-      },
-      {
-        "m": 6,
-        "pk": "",
-        "off": "",
-        "max": ""
-      },
-      {
-        "m": 7,
-        "pk": "",
-        "off": "",
-        "max": ""
-      },
-      {
-        "m": 8,
-        "pk": "",
-        "off": "",
-        "max": ""
-      },
-      {
-        "m": 9,
-        "pk": "",
-        "off": "",
-        "max": ""
-      },
-      {
-        "m": 10,
-        "pk": "",
-        "off": "",
-        "max": ""
-      },
-      {
-        "m": 11,
-        "pk": "",
-        "off": "",
-        "max": ""
-      },
-      {
-        "m": 12,
-        "pk": "",
-        "off": "",
-        "max": ""
-      }
-    ]
+    "includeAncillary": true
   }
 }

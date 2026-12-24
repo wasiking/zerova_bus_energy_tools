@@ -1,4 +1,5 @@
 {
+  "_note": "EV_HV_2TIER / EV_LV_2TIER 依台電電動車充換電設施電價（含 5% 營業稅，高壓按低壓 95 折）。HV_2TIER / HV_3TIER 為高壓時間電價參考預設值（參考台電公開高壓工業費率結構，實際計費請依最新台電公告電價表或客戶電費單核對後於本檔調整）。",
   "calendar": {
     "summerMonths": [
       6,
@@ -39,28 +40,99 @@
       "12": 31
     }
   },
+  "hvContractRules": {
+    "searchStartKw": 800,
+    "minHvContractKw": 100,
+    "stepKw": 50
+  },
   "tariffs": {
     "EV_HV_2TIER": {
-      "label": "高壓電動車充換電電價（低壓 95 折）",
+      "label": "高壓電動車充換電電價（95 折）",
+      "category": "ev",
+      "tiers": 2,
+      "isReference": false,
       "pkS": 11.8465,
+      "semiS": 0,
       "offS": 2.8975,
       "pkNS": 11.533,
       "offNS": 2.755,
       "basicS": 44.84,
       "basicNS": 32.87,
       "meterFee": 249.375,
+      "pkLabelS": "夏月尖峰總度數",
+      "semiLabelS": "",
+      "offLabelS": "夏月離峰總度數",
+      "pkLabelNS": "非夏月尖峰總度數",
+      "offLabelNS": "非夏月離峰總度數",
+      "periodHintS": "夏月尖峰 16:00–22:00",
+      "periodHintNS": "非夏月尖峰 15:00–21:00",
       "note": "含 5% 營業稅，按低壓表定費率 95% 計收"
     },
     "EV_LV_2TIER": {
-      "label": "低壓電動車充換電電價（表定 100%）",
+      "label": "低壓電動車充換電電價（表定）",
+      "category": "ev",
+      "tiers": 2,
+      "isReference": false,
       "pkS": 12.47,
+      "semiS": 0,
       "offS": 3.05,
       "pkNS": 12.14,
       "offNS": 2.9,
       "basicS": 47.2,
       "basicNS": 34.6,
       "meterFee": 262.5,
-      "note": "含 5% 營業稅，表定單價"
+      "pkLabelS": "夏月尖峰總度數",
+      "semiLabelS": "",
+      "offLabelS": "夏月離峰總度數",
+      "pkLabelNS": "非夏月尖峰總度數",
+      "offLabelNS": "非夏月離峰總度數",
+      "periodHintS": "夏月尖峰 16:00–22:00",
+      "periodHintNS": "非夏月尖峰 15:00–21:00",
+      "note": "含 5% 營業稅，低壓表定單價"
+    },
+    "HV_2TIER": {
+      "label": "高壓二段式時間電價（參考值）",
+      "category": "hv_general",
+      "tiers": 2,
+      "isReference": true,
+      "pkS": 6.75,
+      "semiS": 0,
+      "offS": 2.71,
+      "pkNS": 6.37,
+      "offNS": 2.46,
+      "basicS": 223.6,
+      "basicNS": 166.9,
+      "meterFee": 0,
+      "pkLabelS": "夏月尖峰總度數",
+      "semiLabelS": "",
+      "offLabelS": "夏月離峰總度數",
+      "pkLabelNS": "非夏月半尖峰總度數",
+      "offLabelNS": "非夏月離峰總度數",
+      "periodHintS": "夏月尖峰 09:00–24:00",
+      "periodHintNS": "非夏月半尖峰 06:00–11:00 / 14:00–24:00",
+      "note": "參考值（含 5% 營業稅），實際費率請依最新台電電價表核對後於 data/tariffs.json 更新"
+    },
+    "HV_3TIER": {
+      "label": "高壓三段式時間電價（參考值）",
+      "category": "hv_general",
+      "tiers": 3,
+      "isReference": true,
+      "pkS": 9.39,
+      "semiS": 5.85,
+      "offS": 2.53,
+      "pkNS": 5.47,
+      "offNS": 2.32,
+      "basicS": 223.6,
+      "basicNS": 166.9,
+      "meterFee": 0,
+      "pkLabelS": "夏月尖峰總度數",
+      "semiLabelS": "夏月半尖峰度數（選填）",
+      "offLabelS": "夏月離峰總度數",
+      "pkLabelNS": "非夏月半尖峰總度數",
+      "offLabelNS": "非夏月離峰總度數",
+      "periodHintS": "夏月尖峰 16:00–22:00；半尖峰 09:00–16:00 / 22:00–24:00",
+      "periodHintNS": "非夏月半尖峰 06:00–11:00 / 14:00–24:00",
+      "note": "參考值（含 5% 營業稅），週六半尖峰可併入離峰欄，實際費率請依最新台電電價表核對後於 data/tariffs.json 更新"
     }
   }
 }
