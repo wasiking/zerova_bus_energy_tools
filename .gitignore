@@ -1,5 +1,3 @@
-# 保護本機匯入用之真實成本參數檔（勿上傳至公開 GitHub）
-private-params*.json
 .env
 .env.*
 .DS_Store

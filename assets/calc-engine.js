@@ -1,14 +1,13 @@
 /**
- * ZEROVA BESS ROI — Calculation Formula Engine (GitHub Pages Static Edition v2)
- * -----------------------------------------------------------------------------
+ * ZEROVA BESS ROI — Calculation Formula Engine (Static Edition v3)
+ * ----------------------------------------------------------------
  * 所有計算公式集中維護於此獨立檔案，不寫在 index.html 內：
  *   1. 四組台電電價（高壓電動車、低壓電動車、高壓二段式、高壓三段式）
  *   2. 夏月／非夏月各擇一代表月份，依台電實際工作日數與曆日數年化
  *   3. TOU 季節分流 CV 常態截斷模型（三段式自動優先以尖峰→離峰套利，餘量再套利半尖峰）
- *   4. 契約容量依高壓規範自 800 kW 往下掃描（至 100 kW，每 50 kW 一級），計入 2x/3x 超約罰款
- *   5. 雙維度最佳化：自動找出最佳 ROI 的（儲能櫃數 × 目標契約容量）組合
- *
- * 提醒：純靜態網頁部署於 GitHub Pages 時瀏覽器會下載本檔；請勿寫入公司機密底價或金鑰。
+ *   4. ADR 需量反應與表後即時備轉獨立開關計算
+ *   5. 契約容量依高壓規範自 800 kW 往下掃描至 100 kW（每 50 kW 一級），支援手動調整與恢復最佳值
+ *   6. 所有參數覆寫一律直接套用，無模式切換差異，確保數值一致不跳動
  */
 (function (global) {
   function erf(x) {
@@ -48,23 +47,24 @@
     return { type: key, ...tMap[key] };
   }
 
-  function resolveConfig(baseCfg, overrideCfg, isInternal) {
+  function resolveConfig(baseCfg, overrideCfg) {
     const merged = { ...baseCfg };
     if (overrideCfg && typeof overrideCfg === 'object') {
-      // Public simple cabinet & cost inputs always allowed; advanced fields allowed when internal
-      const alwaysKeys = ['unitKw', 'unitKwh', 'costMode', 'costPerKwh', 'buildCostPerCabWan'];
-      const advKeys = ['epcFixed', 'dodPct', 'rtePct', 'cv', 'degPct', 'omYr', 'adrPerKw', 'resPerKw', 'clientShare', 'shaveFactor', 'allowPenaltyOpt', 'maxCabinets'];
-      alwaysKeys.forEach(k => {
-        if (overrideCfg[k] !== undefined) {
-          merged[k] = k === 'costMode' ? (overrideCfg[k] === 'per_cab' ? 'per_cab' : 'per_kwh') : toNum(overrideCfg[k], merged[k]);
+      const numKeys = [
+        'unitKw', 'unitKwh', 'costPerKwh', 'buildCostPerCabWan',
+        'epcFixed', 'dodPct', 'rtePct', 'cv', 'degPct', 'omYr',
+        'adrPerKw', 'resPerKw', 'clientShare', 'shaveFactor', 'maxCabinets'
+      ];
+      numKeys.forEach(k => {
+        if (overrideCfg[k] !== undefined && Number.isFinite(Number(overrideCfg[k]))) {
+          merged[k] = Number(overrideCfg[k]);
         }
       });
-      if (isInternal) {
-        advKeys.forEach(k => {
-          if (overrideCfg[k] !== undefined) {
-            merged[k] = k === 'allowPenaltyOpt' ? Boolean(overrideCfg[k]) : toNum(overrideCfg[k], merged[k]);
-          }
-        });
+      if (overrideCfg.costMode === 'per_kwh' || overrideCfg.costMode === 'per_cab') {
+        merged.costMode = overrideCfg.costMode;
+      }
+      if (overrideCfg.allowPenaltyOpt !== undefined) {
+        merged.allowPenaltyOpt = Boolean(overrideCfg.allowPenaltyOpt);
       }
     }
     return {
@@ -131,8 +131,6 @@
         type: 'danger',
         text: `提醒：非夏月選擇 2 月（春節連假僅約 ${nsWd} 個工作日），單月推算全年偏差較大，建議改用 10、11 或 4 月等常態月份。`
       });
-    } else if (nsM === 9 || nsM === 10) {
-      // Only informational if user wants to verify seasonality
     }
     if (totKwh <= 0) {
       alerts.push({ type: 'warn', text: '請輸入夏月與非夏月各一個代表月份的尖峰與離峰度數以開始試算。' });
@@ -152,13 +150,14 @@
     const minHv = toNum(rules?.minHvContractKw, 100);
     const step = Math.max(10, toNum(rules?.stepKw, 50));
 
-    // Must start from 800 kW downward (capped by currentCc if user already has < 800 kW)
     const upper = Math.min(startRule, Math.floor(currentCc / step) * step);
     if (upper < minHv) {
       return {
         cands: [Math.max(10, Math.round(currentCc))],
         belowHvWarning: true,
-        startCc: Math.max(10, Math.round(currentCc))
+        startCc: Math.max(10, Math.round(currentCc)),
+        minCc: Math.max(10, Math.round(currentCc)),
+        stepKw: step
       };
     }
     const cands = [];
@@ -168,7 +167,9 @@
     return {
       cands,
       belowHvWarning: currentCc < minHv,
-      startCc: upper
+      startCc: upper,
+      minCc: minHv,
+      stepKw: step
     };
   }
 
@@ -183,14 +184,12 @@
     const sSemiYr = demand.sSemiYr * pkMult;
     const nsPkYr = demand.nsPkYr * pkMult;
 
-    // Summer: prioritize Peak -> Off-peak first, remaining capacity covers Semi-peak -> Off-peak (3-tier)
     const disSPk = expectedCapped(capAc, sPkYr / cal.summerWorkdays, cfg.cv) * cal.summerWorkdays;
     const remCapS = Math.max(0, capAc - disSPk / cal.summerWorkdays);
     const disSSemi = (rate.tiers === 3 && sSemiYr > 0)
       ? expectedCapped(remCapS, sSemiYr / cal.summerWorkdays, cfg.cv) * cal.summerWorkdays
       : 0;
 
-    // Non-summer: Peak (or Semi-peak in HV 2/3-tier) -> Off-peak
     const disNs = expectedCapped(capAc, nsPkYr / cal.nonsummerWorkdays, cfg.cv) * cal.nonsummerWorkdays;
 
     const disTot = disSPk + disSSemi + disNs;
@@ -202,7 +201,6 @@
     const spreadNs = Math.max(0, rate.pkNS - rate.offNS / rte);
     const touSav = disSPk * spreadSPk + disSSemi * spreadSSemi + disNs * spreadNs;
 
-    // CAPEX calculation by selected costMode
     const equipCost = cfg.costMode === 'per_kwh'
       ? eNom * cfg.costPerKwh
       : n * cfg.buildCostPerCabWan * 10000;
@@ -215,10 +213,9 @@
     };
   }
 
-  function evalCcOption(ener, demand, rate, cfg, currentCc, cc, hasDlb, includeAncillary) {
+  function evalCcOption(ener, demand, rate, cfg, currentCc, cc, hasDlb, includeAdr, includeReserve) {
     const baseBasic = (4 * rate.basicS + 8 * rate.basicNS) * currentCc + 12 * rate.meterFee;
-    const chgFloor = (ener.capAc / ener.rte) / 5.0; // min off-peak recharge power (5h window)
-    const maxD = Math.max(demand.sMax, demand.nsMax);
+    const chgFloor = (ener.capAc / ener.rte) / 5.0;
     const opFloorS = demand.sMax > 0 ? Math.max(100, demand.sMax * (hasDlb ? 0.50 : 0.55)) : 100;
     const opFloorNS = demand.nsMax > 0 ? Math.max(100, demand.nsMax * (hasDlb ? 0.50 : 0.55)) : 100;
 
@@ -238,8 +235,8 @@
     const ccGrossSav = baseBasic - basicFeeNoPen;
     const ccNetSav = baseBasic - basicFeeAfter;
 
-    const adr = includeAncillary ? ener.pNom * cfg.adrPerKw : 0;
-    const reserve = includeAncillary ? ener.pNom * cfg.resPerKw : 0;
+    const adr = includeAdr ? ener.pNom * cfg.adrPerKw : 0;
+    const reserve = includeReserve ? ener.pNom * cfg.resPerKw : 0;
 
     const pureBtm = ener.touSav + ccNetSav;
     const totalRev = pureBtm + adr + reserve;
@@ -271,60 +268,49 @@
       totalRev,
       clientShare,
       chgFloor,
-      _internal: {
-        capex: ener.capex,
-        equipCost: ener.equipCost,
-        epcFixed: cfg.epcFixed,
-        roiPct,
-        pureRoiPct: ener.capex > 0 ? (pureBtm / ener.capex) * 100 : 0,
-        purePaybackYr: pureBtm > 0 ? ener.capex / pureBtm : null,
-        paybackYr,
-        escoShare,
-        escoRoi: ener.capex > 0 ? (escoShare / ener.capex) * 100 : 0,
-        escoPb: escoShare > 0 ? ener.capex / escoShare : null
-      }
+      capex: ener.capex,
+      equipCost: ener.equipCost,
+      epcFixed: cfg.epcFixed,
+      roiPct,
+      pureRoiPct: ener.capex > 0 ? (pureBtm / ener.capex) * 100 : 0,
+      purePaybackYr: pureBtm > 0 ? ener.capex / pureBtm : null,
+      paybackYr,
+      escoShare,
+      escoRoi: ener.capex > 0 ? (escoShare / ener.capex) * 100 : 0,
+      escoPb: escoShare > 0 ? ener.capex / escoShare : null
     };
   }
 
-  function sanitizeRow(row, isInternal) {
-    const out = {
-      n: row.n, cc: row.cc, pNom: row.pNom, eNom: row.eNom,
-      transferPct: row.transferPct, touSav: row.touSav,
-      ccGrossSav: row.ccGrossSav, penaltyYr: row.penaltyYr, ccNetSav: row.ccNetSav,
-      sShaved: row.sShaved, nsShaved: row.nsShaved, maxOverKw: row.maxOverKw,
-      adr: row.adr, reserve: row.reserve, pureBtm: row.pureBtm, totalRev: row.totalRev,
-      clientShare: row.clientShare, chgFloor: row.chgFloor
-    };
-    return isInternal ? { ...out, ...row._internal } : out;
-  }
-
-  function pickBestCcForCabinet(ener, demand, rate, cfg, currentCc, ccCands, hasDlb, includeAncillary) {
-    const sweep = ccCands.map(cc => evalCcOption(ener, demand, rate, cfg, currentCc, cc, hasDlb, includeAncillary));
+  function pickBestCcForCabinet(ener, demand, rate, cfg, currentCc, ccCands, hasDlb, includeAdr, includeReserve) {
+    const sweep = ccCands.map(cc => evalCcOption(ener, demand, rate, cfg, currentCc, cc, hasDlb, includeAdr, includeReserve));
     let best = null;
     if (!cfg.allowPenaltyOpt) {
-      // Zero over-contract priority among cc <= 800 kW
       const zeroPen = sweep.filter(o => o.penaltyYr <= 0.01);
       if (zeroPen.length > 0) {
-        best = zeroPen.reduce((a, b) => (b._internal.roiPct > a._internal.roiPct ? b : a));
+        best = zeroPen.reduce((a, b) => (b.roiPct > a.roiPct ? b : a));
       } else {
-        best = sweep.reduce((a, b) => (b._internal.roiPct > a._internal.roiPct ? b : a));
+        best = sweep.reduce((a, b) => (b.roiPct > a.roiPct ? b : a));
       }
     } else {
-      best = sweep.reduce((a, b) => (b._internal.roiPct > a._internal.roiPct ? b : a));
+      best = sweep.reduce((a, b) => (b.roiPct > a.roiPct ? b : a));
     }
     return { best, sweep };
   }
 
-  function calculate(rawInput, rawConfig, tariffBundle, options = {}) {
-    const isInternal = Boolean(options.isInternal);
+  function calculate(rawInput, rawConfig, tariffBundle) {
     const cal = tariffBundle.calendar;
     const rate = resolveTariff(rawInput?.tariffType, tariffBundle);
-    const cfg = resolveConfig(rawConfig || {}, rawInput?.overrideConfig, isInternal);
+    const cfg = resolveConfig(rawConfig || {}, rawInput?.overrideConfig);
     const demand = annualizeTwoMonths(rawInput || {}, rate, cal);
 
     const currentCc = Math.max(10, toNum(rawInput?.currentContractKw, 1000));
     const hasDlb = Boolean(rawInput?.hasDlb);
-    const includeAncillary = Boolean(rawInput?.includeAncillary);
+    const includeAdr = rawInput?.includeAdr !== undefined
+      ? Boolean(rawInput.includeAdr)
+      : (rawInput?.includeAncillary !== undefined ? Boolean(rawInput.includeAncillary) : true);
+    const includeReserve = rawInput?.includeReserve !== undefined
+      ? Boolean(rawInput.includeReserve)
+      : (rawInput?.includeAncillary !== undefined ? Boolean(rawInput.includeAncillary) : true);
 
     const ccInfo = buildContractCandidates(currentCc, tariffBundle.hvContractRules);
     const baseEnergy = demand.sPkYr * rate.pkS
@@ -335,14 +321,13 @@
     const baseBasic = (4 * rate.basicS + 8 * rate.basicNS) * currentCc + 12 * rate.meterFee;
     const baseTotal = baseEnergy + baseBasic;
 
-    // 2D optimization across n = 1..maxCabinets and cc = 800 -> 100 step 50
     const allBundles = [];
     let bestCabIdx = 0;
     for (let n = 1; n <= cfg.maxCabinets; n++) {
       const ener = calcCabinetEnergy(n, demand, rate, cfg, cal, 1.0);
-      const { best, sweep } = pickBestCcForCabinet(ener, demand, rate, cfg, currentCc, ccInfo.cands, hasDlb, includeAncillary);
+      const { best, sweep } = pickBestCcForCabinet(ener, demand, rate, cfg, currentCc, ccInfo.cands, hasDlb, includeAdr, includeReserve);
       allBundles.push({ ener, best, sweep });
-      if (best._internal.roiPct > allBundles[bestCabIdx].best._internal.roiPct) {
+      if (best.roiPct > allBundles[bestCabIdx].best.roiPct) {
         bestCabIdx = n - 1;
       }
     }
@@ -352,39 +337,37 @@
     const selIdx = cabChoice === 'auto' ? bestCabIdx : clamp(Math.round(toNum(cabChoice, bestCabinetN)), 1, cfg.maxCabinets) - 1;
     const selBundle = allBundles[selIdx];
 
-    // If user manually clicks a specific contract capacity within the 800->100 sweep, use it; otherwise optimal cc*
     let selRaw = selBundle.best;
     const manualCc = rawInput?.manualContractKw;
+    let isManualCc = false;
     if (manualCc !== null && manualCc !== undefined && manualCc !== '') {
       const found = selBundle.sweep.find(o => o.cc === Math.round(toNum(manualCc, -1)));
-      if (found) selRaw = found;
+      if (found) {
+        selRaw = found;
+        isManualCc = true;
+      }
     }
 
-    // Sensitivity (-15% / base / +15% peak kWh at selected n & cc)
     const eLow = calcCabinetEnergy(selRaw.n, demand, rate, cfg, cal, 0.85);
     const eHigh = calcCabinetEnergy(selRaw.n, demand, rate, cfg, cal, 1.15);
-    const sLow = evalCcOption(eLow, demand, rate, cfg, currentCc, selRaw.cc, hasDlb, includeAncillary);
-    const sHigh = evalCcOption(eHigh, demand, rate, cfg, currentCc, selRaw.cc, hasDlb, includeAncillary);
+    const sLow = evalCcOption(eLow, demand, rate, cfg, currentCc, selRaw.cc, hasDlb, includeAdr, includeReserve);
+    const sHigh = evalCcOption(eHigh, demand, rate, cfg, currentCc, selRaw.cc, hasDlb, includeAdr, includeReserve);
 
-    // 10-year cashflow
     const years = 10;
     const deg = cfg.degPct / 100;
     const clientCum = [0];
-    const buyCum = isInternal ? [-selRaw._internal.capex] : null;
+    const buyCum = [-selRaw.capex];
     let pbDynamic = null;
     for (let y = 1; y <= years; y++) {
       const revY = selRaw.touSav * Math.pow(1 - deg, y - 1) + selRaw.ccNetSav + selRaw.adr + selRaw.reserve - cfg.omYr;
       clientCum.push(clientCum[y - 1] + revY * cfg.clientShare);
-      if (isInternal) {
-        const prev = buyCum[y - 1], curr = prev + revY;
-        buyCum.push(curr);
-        if (pbDynamic === null && prev < 0 && curr >= 0 && revY > 0) {
-          pbDynamic = (y - 1) + Math.abs(prev) / revY;
-        }
+      const prev = buyCum[y - 1], curr = prev + revY;
+      buyCum.push(curr);
+      if (pbDynamic === null && prev < 0 && curr >= 0 && revY > 0) {
+        pbDynamic = (y - 1) + Math.abs(prev) / revY;
       }
     }
 
-    // Flag if existing contract is way above original max demand (so sales knows part of CC savings is contract right-sizing)
     const bloatedThreshold = Math.max(demand.maxKw * 1.15, 800);
     const isBloatedContract = demand.maxKw > 0 && currentCc > bloatedThreshold;
     const passiveCcSav = isBloatedContract
@@ -393,8 +376,6 @@
 
     return {
       meta: {
-        isInternal,
-        modeLabel: options.modeLabel || 'STATIC_PAGES_V2',
         unitKw: cfg.unitKw,
         unitKwh: cfg.unitKwh,
         costMode: cfg.costMode,
@@ -402,9 +383,13 @@
         clientShare: cfg.clientShare,
         degPct: cfg.degPct,
         ccStart: ccInfo.startCc,
+        ccMin: ccInfo.minCc,
+        ccStep: ccInfo.stepKw,
         belowHvWarning: ccInfo.belowHvWarning,
-        allowPenaltyOpt: cfg.allowPenaltyOpt
+        allowPenaltyOpt: cfg.allowPenaltyOpt,
+        isManualCc
       },
+      config: cfg,
       tariff: rate,
       demand: {
         ...demand,
@@ -412,7 +397,8 @@
         targetCc: selRaw.cc,
         optimalCcForSelN: selBundle.best.cc,
         hasDlb,
-        includeAncillary,
+        includeAdr,
+        includeReserve,
         baseEnergy,
         baseBasic,
         baseTotal,
@@ -423,26 +409,17 @@
       bestCombo: {
         n: allBundles[bestCabIdx].best.n,
         cc: allBundles[bestCabIdx].best.cc,
-        roiPct: isInternal ? allBundles[bestCabIdx].best._internal.roiPct : undefined
+        roiPct: allBundles[bestCabIdx].best.roiPct
       },
-      selected: sanitizeRow(selRaw, isInternal),
-      cabinetRows: allBundles.map(b => sanitizeRow(b.best, isInternal)),
-      ccSweep: selBundle.sweep.map(o => sanitizeRow(o, isInternal)),
-      sensitivity: {
-        low: sanitizeRow(sLow, isInternal),
-        base: sanitizeRow(selRaw, isInternal),
-        high: sanitizeRow(sHigh, isInternal)
-      },
-      cashflow: {
-        years,
-        clientCum,
-        ...(isInternal ? { buyCum, pbDynamic } : {})
-      },
-      ...(isInternal ? { internalConfig: cfg } : {})
+      selected: selRaw,
+      cabinetRows: allBundles.map(b => b.best),
+      ccSweep: selBundle.sweep,
+      sensitivity: { low: sLow, base: selRaw, high: sHigh },
+      cashflow: { years, clientCum, buyCum, pbDynamic }
     };
   }
 
-  // Fallback data for direct file:// double-click opening without HTTP server
+  // Fallback public data for direct file:// double-click opening without HTTP server
   const FALLBACK_PUBLIC = {
     tariffs: {
       calendar: {
@@ -456,34 +433,33 @@
           label: '高壓電動車充換電電價（95 折）', category: 'ev', tiers: 2, isReference: false,
           pkS: 11.8465, semiS: 0, offS: 2.8975, pkNS: 11.533, offNS: 2.755, basicS: 44.84, basicNS: 32.87, meterFee: 249.375,
           pkLabelS: '夏月尖峰總度數', semiLabelS: '', offLabelS: '夏月離峰總度數', pkLabelNS: '非夏月尖峰總度數', offLabelNS: '非夏月離峰總度數',
-          periodHintS: '夏月尖峰 16:00–22:00', periodHintNS: '非夏月尖峰 15:00–21:00', note: '含 5% 營業稅，按低壓表定費率 95% 計收'
+          periodHintS: '夏月尖峰 16:00–22:00', periodHintNS: '非夏月尖峰 15:00–21:00', note: '含 5% 營業稅，按低壓表定費率 95% 計收。'
         },
         EV_LV_2TIER: {
           label: '低壓電動車充換電電價（表定）', category: 'ev', tiers: 2, isReference: false,
           pkS: 12.47, semiS: 0, offS: 3.05, pkNS: 12.14, offNS: 2.90, basicS: 47.20, basicNS: 34.60, meterFee: 262.50,
           pkLabelS: '夏月尖峰總度數', semiLabelS: '', offLabelS: '夏月離峰總度數', pkLabelNS: '非夏月尖峰總度數', offLabelNS: '非夏月離峰總度數',
-          periodHintS: '夏月尖峰 16:00–22:00', periodHintNS: '非夏月尖峰 15:00–21:00', note: '含 5% 營業稅，低壓表定單價'
+          periodHintS: '夏月尖峰 16:00–22:00', periodHintNS: '非夏月尖峰 15:00–21:00', note: '含 5% 營業稅，低壓表定單價。'
         },
         HV_2TIER: {
           label: '高壓二段式時間電價（參考值）', category: 'hv_general', tiers: 2, isReference: true,
           pkS: 6.75, semiS: 0, offS: 2.71, pkNS: 6.37, offNS: 2.46, basicS: 223.60, basicNS: 166.90, meterFee: 0,
           pkLabelS: '夏月尖峰總度數', semiLabelS: '', offLabelS: '夏月離峰總度數', pkLabelNS: '非夏月半尖峰總度數', offLabelNS: '非夏月離峰總度數',
-          periodHintS: '夏月尖峰 09:00–24:00', periodHintNS: '非夏月半尖峰 06:00–11:00 / 14:00–24:00', note: '參考值（含 5% 營業稅），實際費率請依最新台電電價表核對後更新 data/tariffs.json'
+          periodHintS: '夏月尖峰 09:00–24:00', periodHintNS: '非夏月半尖峰 06:00–11:00 / 14:00–24:00', note: '參考值（含 5% 營業稅），實際費率請依最新台電公告電價表核對。'
         },
         HV_3TIER: {
           label: '高壓三段式時間電價（參考值）', category: 'hv_general', tiers: 3, isReference: true,
           pkS: 9.39, semiS: 5.85, offS: 2.53, pkNS: 5.47, offNS: 2.32, basicS: 223.60, basicNS: 166.90, meterFee: 0,
           pkLabelS: '夏月尖峰總度數', semiLabelS: '夏月半尖峰度數（選填）', offLabelS: '夏月離峰總度數', pkLabelNS: '非夏月半尖峰總度數', offLabelNS: '非夏月離峰總度數',
-          periodHintS: '夏月尖峰 16:00–22:00；半尖峰 09:00–16:00 / 22:00–24:00', periodHintNS: '非夏月半尖峰 06:00–11:00 / 14:00–24:00', note: '參考值（含 5% 營業稅），實際費率請依最新台電電價表核對後更新 data/tariffs.json'
+          periodHintS: '夏月尖峰 16:00–22:00；半尖峰 09:00–16:00 / 22:00–24:00', periodHintNS: '非夏月半尖峰 06:00–11:00 / 14:00–24:00', note: '參考值（含 5% 營業稅），週六半尖峰可併入離峰欄，實際費率請依最新台電公告電價表核對。'
         }
       }
     },
     templates: {
-      ev_fleet_demo: { label: '範例：電動車隊充電站（高壓電動車）', siteName: '示範場站－電動車隊充電區', tariffType: 'EV_HV_2TIER', currentContractKw: 1500, summerMonth: 7, summerPeakKwh: 26000, summerSemiKwh: 0, summerOffpeakKwh: 66000, summerMaxKw: 850, nonsummerMonth: 10, nonsummerPeakKwh: 23000, nonsummerOffpeakKwh: 61000, nonsummerMaxKw: 700, hasDlb: true, includeAncillary: true },
-      ev_hub_demo: { label: '範例：商用快充樞紐站（高壓電動車）', siteName: '示範場站－商用快充樞紐站', tariffType: 'EV_HV_2TIER', currentContractKw: 1200, summerMonth: 8, summerPeakKwh: 15500, summerSemiKwh: 0, summerOffpeakKwh: 40000, summerMaxKw: 680, nonsummerMonth: 11, nonsummerPeakKwh: 14000, nonsummerOffpeakKwh: 37000, nonsummerMaxKw: 590, hasDlb: true, includeAncillary: true },
-      hv2_factory_demo: { label: '範例：一般工廠（高壓二段式）', siteName: '示範廠區－高壓二段式案場', tariffType: 'HV_2TIER', currentContractKw: 1200, summerMonth: 7, summerPeakKwh: 85000, summerSemiKwh: 0, summerOffpeakKwh: 65000, summerMaxKw: 950, nonsummerMonth: 10, nonsummerPeakKwh: 72000, nonsummerOffpeakKwh: 58000, nonsummerMaxKw: 780, hasDlb: false, includeAncillary: true },
-      hv3_factory_demo: { label: '範例：製造廠區（高壓三段式）', siteName: '示範廠區－高壓三段式案場', tariffType: 'HV_3TIER', currentContractKw: 1500, summerMonth: 7, summerPeakKwh: 36000, summerSemiKwh: 49000, summerOffpeakKwh: 65000, summerMaxKw: 950, nonsummerMonth: 10, nonsummerPeakKwh: 72000, nonsummerOffpeakKwh: 58000, nonsummerMaxKw: 780, hasDlb: false, includeAncillary: true },
-      blank: { label: '空白案場（現場手填）', siteName: '', tariffType: 'EV_HV_2TIER', currentContractKw: 1000, summerMonth: 7, summerPeakKwh: 0, summerSemiKwh: 0, summerOffpeakKwh: 0, summerMaxKw: 0, nonsummerMonth: 10, nonsummerPeakKwh: 0, nonsummerOffpeakKwh: 0, nonsummerMaxKw: 0, hasDlb: true, includeAncillary: true }
+      ev_fleet_demo: { label: '範例：電動車隊充電站（高壓電動車）', siteName: '示範場站－電動車隊充電區', tariffType: 'EV_HV_2TIER', currentContractKw: 1500, summerMonth: 7, summerPeakKwh: 26000, summerSemiKwh: 0, summerOffpeakKwh: 66000, summerMaxKw: 850, nonsummerMonth: 10, nonsummerPeakKwh: 23000, nonsummerOffpeakKwh: 61000, nonsummerMaxKw: 700, hasDlb: true, includeAdr: true, includeReserve: true },
+      hv2_factory_demo: { label: '範例：一般工廠（高壓二段式）', siteName: '示範廠區－高壓二段式案場', tariffType: 'HV_2TIER', currentContractKw: 1200, summerMonth: 7, summerPeakKwh: 85000, summerSemiKwh: 0, summerOffpeakKwh: 65000, summerMaxKw: 950, nonsummerMonth: 10, nonsummerPeakKwh: 72000, nonsummerOffpeakKwh: 58000, nonsummerMaxKw: 780, hasDlb: false, includeAdr: true, includeReserve: true },
+      hv3_factory_demo: { label: '範例：製造廠區（高壓三段式）', siteName: '示範廠區－高壓三段式案場', tariffType: 'HV_3TIER', currentContractKw: 1500, summerMonth: 7, summerPeakKwh: 36000, summerSemiKwh: 49000, summerOffpeakKwh: 65000, summerMaxKw: 950, nonsummerMonth: 10, nonsummerPeakKwh: 72000, nonsummerOffpeakKwh: 58000, nonsummerMaxKw: 780, hasDlb: false, includeAdr: true, includeReserve: true },
+      blank: { label: '空白案場（現場手填）', siteName: '', tariffType: 'EV_HV_2TIER', currentContractKw: 1000, summerMonth: 7, summerPeakKwh: 0, summerSemiKwh: 0, summerOffpeakKwh: 0, summerMaxKw: 0, nonsummerMonth: 10, nonsummerPeakKwh: 0, nonsummerOffpeakKwh: 0, nonsummerMaxKw: 0, hasDlb: true, includeAdr: true, includeReserve: true }
     },
     defaultParams: {
       brandName: 'ZEROVA', toolTitle: '儲能投資效益與 ROI 評估工具', toolSubtitle: '通用版表後儲能 ROI 試算｜800kW 起自動契約容量尋優',

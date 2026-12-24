@@ -1,5 +1,5 @@
 {
-  "_notice": "GitHub Pages 靜態版公開參考預設值；切勿寫入公司真實底價。實際核定成本請透過頁面內「匯入本機參數 JSON」載入（僅存瀏覽器 localStorage）。",
+  "_notice": "公開參考預設值；請勿於公開儲存庫寫入公司真實底價。",
   "brandName": "ZEROVA",
   "toolTitle": "儲能投資效益與 ROI 評估工具",
   "toolSubtitle": "通用版表後儲能 ROI 試算｜800kW 起自動契約容量尋優",

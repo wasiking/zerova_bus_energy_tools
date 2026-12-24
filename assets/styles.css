@@ -1,4 +1,4 @@
-/* ZEROVA BESS ROI Calculator — GitHub Pages Generic Edition v2 */
+/* ZEROVA BESS ROI Calculator — Static Edition v3 */
 :root {
   --bg: #f4f7fb;
   --bg-card: #ffffff;
@@ -92,9 +92,9 @@ html, body {
 }
 .brand-text h1 { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.25; white-space: nowrap; }
 .brand-text span { display: block; font-size: 11px; color: #94a3b8; white-space: nowrap; }
-.toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .top-select {
-  padding: 5px 8px; border-radius: 7px;
+  padding: 5px 10px; border-radius: 7px;
   border: 1px solid rgba(255, 255, 255, 0.22);
   background: rgba(255, 255, 255, 0.1);
   color: #f8fafc; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
@@ -102,7 +102,7 @@ html, body {
 .top-select option { color: #0f172a; background: #ffffff; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  padding: 5px 10px; border-radius: 7px;
+  padding: 5px 11px; border-radius: 7px;
   border: 1px solid var(--border-strong);
   background: var(--bg-card); color: var(--text);
   font-family: inherit; font-size: 12px; font-weight: 600;
@@ -115,7 +115,6 @@ html, body {
   color: #f1f5f9;
 }
 .topbar .btn:hover { background: rgba(255, 255, 255, 0.18); color: #fff; border-color: rgba(255, 255, 255, 0.35); }
-.topbar .btn.active { background: #0052cc; border-color: #3b82f6; color: #fff; }
 .topbar .btn-accent { background: #059669; border-color: #10b981; color: #fff; }
 .topbar .btn-accent:hover { background: #047857; }
 .divider-v { width: 1px; height: 18px; background: rgba(255, 255, 255, 0.22); margin: 0 2px; }
@@ -181,7 +180,7 @@ html, body {
   background: var(--bg-input); color: var(--text);
 }
 
-/* Segmented Control (Cost Mode) */
+/* Segmented Control */
 .segmented {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -200,6 +199,24 @@ html, body {
 .seg-btn.active {
   background: var(--bg-card); color: var(--primary);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+/* Target Contract Control Box */
+.cc-control-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 11px;
+  margin-bottom: 10px;
+}
+.cc-control-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 6px; margin-bottom: 5px; font-size: 12px; font-weight: 600; color: var(--text-muted);
+}
+.cc-control-actions { display: flex; align-items: center; gap: 6px; }
+.cc-control-meta {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 10.5px; color: var(--text-soft); margin-top: 2px;
 }
 
 /* Forms */
@@ -241,8 +258,9 @@ html, body {
 /* Sliders & Toggles */
 .range-row { display: flex; align-items: center; gap: 10px; }
 input[type="range"] { flex: 1; accent-color: var(--primary); cursor: pointer; }
+input[type="range"]:disabled { opacity: 0.45; cursor: not-allowed; }
 .range-val {
-  min-width: 56px; text-align: right; font-weight: 700; font-size: 13px;
+  min-width: 60px; text-align: right; font-weight: 700; font-size: 13px;
   font-variant-numeric: tabular-nums; color: var(--primary);
 }
 .switch-row {
@@ -279,8 +297,8 @@ details.accordion summary::-webkit-details-marker { display: none; }
 details.accordion summary::after { content: "＋"; font-size: 14px; color: var(--text-soft); }
 details.accordion[open] summary::after { content: "－"; }
 details.accordion .acc-body { padding: 12px; background: var(--bg-card); border-top: 1px solid var(--border); }
-.param-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-.param-actions .btn { font-size: 11.5px; padding: 4px 8px; }
+.param-actions { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: 10px; }
+.param-actions .btn { font-size: 11.5px; padding: 4px 10px; }
 
 /* Callouts */
 .callout {
@@ -356,11 +374,6 @@ table.data-table tr.row-total td {
 .sens-card .s-lbl { font-size: 11px; color: var(--text-soft); font-weight: 600; }
 .sens-card .s-val { font-size: 18px; font-weight: 800; margin: 3px 0; font-variant-numeric: tabular-nums; }
 .sens-card .s-sub { font-size: 11px; color: var(--text-muted); }
-
-/* Internal vs Client Mode */
-body.client-mode .internal-only { display: none !important; }
-body.client-presentation .input-column { display: none !important; }
-body.client-presentation .container { grid-template-columns: 1fr; max-width: 1160px; }
 
 /* Utilities */
 .hidden { display: none !important; }

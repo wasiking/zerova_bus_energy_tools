@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ZEROVA 儲能投資效益與 ROI 評估工具｜通用版</title>
-  <meta name="description" content="通用版表後儲能與 ESCO 分潤 ROI 試算工具，支援高壓電動車、低壓電動車、高壓二段式與三段式電價，自 800kW 起自動向下尋優最佳契約容量與儲能配置。" />
+  <meta name="description" content="通用版表後儲能與 ESCO 分潤 ROI 試算工具，支援高壓電動車、低壓電動車、高壓二段式與三段式電價，自 800kW 起自動向下尋優並支援手動調整目標契約容量與獨立選擇 ADR、表後即時備轉。" />
   <link rel="stylesheet" href="./assets/styles.css" />
 </head>
 <body>
@@ -22,17 +22,11 @@
       <div class="toolbar">
         <select id="presetSelect" class="top-select" aria-label="載入範例場域">
           <option value="ev_fleet_demo">範例：電動車隊充電站（高壓電動車）</option>
-          <option value="ev_hub_demo">範例：商用快充樞紐站（高壓電動車）</option>
           <option value="hv2_factory_demo">範例：一般工廠（高壓二段式）</option>
           <option value="hv3_factory_demo">範例：製造廠區（高壓三段式）</option>
           <option value="blank">空白案場（現場手填）</option>
         </select>
         <div class="divider-v"></div>
-        <button type="button" class="btn" id="btnViewToggle" title="切換內部業務視角與客戶簡報視角">客戶簡報版</button>
-        <button type="button" class="btn" id="btnShareLink" title="產生只含公開輸入參數的專屬分析網址">複製連結</button>
-        <button type="button" class="btn" id="btnExportJson">匯出 JSON</button>
-        <button type="button" class="btn" id="btnImportJson">匯入 JSON</button>
-        <input type="file" id="fileImportJson" accept=".json" class="hidden" />
         <button type="button" class="btn btn-accent" id="btnPrintPdf">匯出 PDF</button>
         <button type="button" class="btn" id="btnTheme" title="切換深淺色主題">深色</button>
       </div>
@@ -45,19 +39,17 @@
       <div class="card">
         <div class="card-header mb-0">
           <h2 class="card-title">案場與用電輸入</h2>
-          <span class="badge badge-blue" id="engineModeBadge">GitHub Pages 靜態版</span>
+          <span class="badge badge-blue">通用評估版</span>
         </div>
         <div class="card-sub" style="margin-bottom:10px;">
           客戶端輸出只需輸入案場名稱；夏月與非夏月各擇一代表月份即可試算
         </div>
 
-        <!-- Client Output: ONLY siteName -->
         <div class="field">
           <label for="siteName">案場名稱 <span class="hint">報表與 PDF 標題</span></label>
           <input type="text" id="siteName" placeholder="請輸入客戶或場站名稱" />
         </div>
 
-        <!-- Tariff & Current Contract -->
         <div class="field">
           <label for="tariffType">適用電價類別</label>
           <select id="tariffType">
@@ -70,7 +62,7 @@
         <div id="tariffRefAlert"></div>
 
         <div class="field">
-          <label for="currentContractKw">現行經常契約容量 <span class="hint">最佳化將自 800 kW 起往下試算</span></label>
+          <label for="currentContractKw">現行經常契約容量 <span class="hint">最佳化自 800 kW 起往下試算</span></label>
           <div class="input-wrap has-unit">
             <input type="number" id="currentContractKw" min="10" step="10" />
             <span class="unit-tag">kW</span>
@@ -180,8 +172,28 @@
           </select>
         </div>
 
-        <!-- Strategy Switches -->
-        <div class="section-label" style="margin-top:12px;">調度策略與收益口徑</div>
+        <!-- Restored Manual Target Contract Capacity Adjustment -->
+        <div class="cc-control-box">
+          <div class="cc-control-head">
+            <span>目標契約容量</span>
+            <div class="cc-control-actions">
+              <span class="badge badge-green" id="targetContractModeBadge">自動最佳</span>
+              <button type="button" class="btn hidden" id="btnResetCcLeft" style="padding:2px 7px;font-size:10.5px;">恢復最佳</button>
+            </div>
+          </div>
+          <div class="range-row">
+            <input type="range" id="targetContractRange" min="100" max="800" step="50" value="450" aria-label="目標契約容量滑桿" />
+            <span class="range-val" id="targetContractLabel">450 kW</span>
+          </div>
+          <div class="cc-control-meta">
+            <span id="targetContractMinLbl">100 kW</span>
+            <span>拖曳可手動調整（或點擊右側明細表）</span>
+            <span id="targetContractMaxLbl">800 kW</span>
+          </div>
+        </div>
+
+        <!-- Independent Revenue & Dispatch Switches -->
+        <div class="section-label" style="margin-top:12px;">調度策略與收益項目</div>
         <div class="switch-row">
           <div class="sw-text">
             <strong>動態負載限流（DLB）</strong>
@@ -194,25 +206,31 @@
         </div>
         <div class="switch-row">
           <div class="sw-text">
-            <strong>含輔助服務（ADR + 表後即時備轉）</strong>
-            <span>關閉則僅計純表後電費節省（TOU + CC）</span>
+            <strong>ADR 需量反應</strong>
+            <span>台電電費單帳單扣減估算</span>
           </div>
           <label class="toggle">
-            <input type="checkbox" id="includeAncillary" checked />
+            <input type="checkbox" id="includeAdr" checked />
+            <span class="slider-t"></span>
+          </label>
+        </div>
+        <div class="switch-row">
+          <div class="sw-text">
+            <strong>表後即時備轉</strong>
+            <span>聚合商電力交易平台收益估算</span>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="includeReserve" checked />
             <span class="slider-t"></span>
           </label>
         </div>
 
-        <!-- Collapsed Advanced Params + Local Private JSON -->
-        <details class="accordion internal-only" id="advancedAccordion">
-          <summary>進階參數與本機 JSON 設定（預設已帶入）</summary>
+        <!-- Collapsed Advanced Params (No JSON wording or buttons) -->
+        <details class="accordion" id="advancedAccordion">
+          <summary>進階參數設定（預設已帶入）</summary>
           <div class="acc-body">
-            <div id="backendCfgHint" class="card-sub" style="margin-bottom:8px;"></div>
             <div class="param-actions">
-              <button type="button" class="btn" id="btnImportParams" title="從本機匯入私有成本 JSON（僅存瀏覽器，不上傳 GitHub）">匯入本機參數 JSON</button>
-              <button type="button" class="btn" id="btnExportParams" title="匯出目前參數供本機備份">匯出參數檔</button>
-              <button type="button" class="btn" id="btnResetParams" title="恢復 data/default-params.json">重設預設</button>
-              <input type="file" id="fileImportParams" accept=".json" class="hidden" />
+              <button type="button" class="btn" id="btnResetParams" title="將所有進階參數恢復為預設值">重設為預設值</button>
             </div>
             <div class="grid-2">
               <div class="field"><label for="cfgEpcFixedWan">固定機電併網費 (萬)</label><input type="number" id="cfgEpcFixedWan" min="0" step="10" /></div>
@@ -267,7 +285,6 @@
           <span class="badge badge-blue" id="resTariffBadge">—</span>
           <span class="badge badge-green" id="resBestComboBadge">—</span>
           <span class="badge badge-warn hidden" id="resPenaltyWarnBadge">預估仍有超約</span>
-          <button type="button" class="btn hidden no-print" id="btnBackToEdit" style="margin-left:auto;">返回編輯參數</button>
         </div>
         <div class="card-sub" id="resBasisSummary">—</div>
       </div>
@@ -280,7 +297,7 @@
           <div class="kpi-sub" id="kpiConfigSub">—</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">推薦契約容量（800kW 起算）</div>
+          <div class="kpi-label" id="kpiCcLabel">目標契約容量（800kW 起算）</div>
           <div class="kpi-value primary" id="kpiCc">—</div>
           <div class="kpi-sub" id="kpiCcSub">—</div>
         </div>
@@ -289,15 +306,10 @@
           <div class="kpi-value green" id="kpiRev">—</div>
           <div class="kpi-sub" id="kpiRevSub">—</div>
         </div>
-        <div class="kpi-card amber internal-only">
+        <div class="kpi-card amber">
           <div class="kpi-label">整體年化 ROI / 簡單回收期</div>
           <div class="kpi-value" id="kpiRoi">—</div>
           <div class="kpi-sub" id="kpiRoiSub">—</div>
-        </div>
-        <div class="kpi-card amber hidden" id="kpiClientShareCard">
-          <div class="kpi-label" id="kpiClientShareLabel">客戶零出資年分潤</div>
-          <div class="kpi-value" id="kpiClientShare">—</div>
-          <div class="kpi-sub" id="kpiClientShareSub">—</div>
         </div>
       </div>
 
@@ -319,7 +331,7 @@
 
         <div class="card mb-0">
           <div class="card-header">
-            <h2 class="card-title green" id="sizingChartTitle">多櫃數自動尋優（各取最佳契約）</h2>
+            <h2 class="card-title green">多櫃數自動尋優（各取最佳契約）</h2>
             <span class="card-sub">★ 為全域最佳 ROI 組合</span>
           </div>
           <div class="svg-box" id="chartSizing"></div>
@@ -342,10 +354,10 @@
                 <th>尖峰移轉率</th>
                 <th>TOU 淨節費</th>
                 <th>淨 CC 節費</th>
-                <th class="internal-only">總建置 CAPEX</th>
+                <th>總建置 CAPEX</th>
                 <th>年度總效益</th>
-                <th class="internal-only">年化 ROI</th>
-                <th class="internal-only">回收期</th>
+                <th>年化 ROI</th>
+                <th>回收期</th>
                 <th>判定</th>
               </tr>
             </thead>
@@ -370,7 +382,7 @@
                 <th>預估超約罰款</th>
                 <th>淨 CC 節費</th>
                 <th>年度總效益</th>
-                <th class="internal-only">年化 ROI</th>
+                <th>年化 ROI</th>
                 <th>狀態</th>
               </tr>
             </thead>
@@ -379,7 +391,7 @@
         </div>
       </div>
 
-      <!-- Revenue Breakdown + Bill Comparison -->
+      <!-- Revenue Breakdown + 10-Year Cashflow -->
       <div class="charts-2">
         <div class="card mb-0">
           <div class="card-header">
@@ -412,7 +424,7 @@
               <tr>
                 <th>收益 / 電費項目</th>
                 <th>儲能前（現況年化）</th>
-                <th>儲能後（最佳方案）</th>
+                <th>儲能後（試算方案）</th>
                 <th>年度差額（正為節省）</th>
               </tr>
             </thead>
@@ -420,7 +432,7 @@
           </table>
         </div>
 
-        <div class="data-table-wrap internal-only" style="margin-top:14px;">
+        <div class="data-table-wrap" style="margin-top:14px;">
           <table class="data-table">
             <thead>
               <tr>
@@ -451,7 +463,7 @@
 
       <!-- Tariff Reference -->
       <details class="accordion">
-        <summary>檢視四組台電電價表與檔案分離說明</summary>
+        <summary>檢視四組台電電價表與計算說明</summary>
         <div class="acc-body">
           <div class="data-table-wrap">
             <table class="data-table">
@@ -469,9 +481,9 @@
             </table>
           </div>
           <div style="font-size:11.5px;color:var(--text-soft);margin-top:10px;line-height:1.6;">
-            <strong>• 費率來源說明：</strong>電動車電價依台電表定及高壓 95 折計收；高壓二段式與高壓三段式為參考預設值（含 5% 營業稅），若遇台電費率調整，直接修改 <code>data/tariffs.json</code> 即可全面更新。<br />
-            <strong>• 檔案分離架構：</strong>計算公式獨立於 <code>assets/calc-engine.js</code>，電價與參數檔獨立於 <code>data/*.json</code>，<code>index.html</code> 不包含任何計算公式。<br />
-            <strong>• 契約容量規則：</strong>依台電高壓用戶實務門檻，最佳化一律自 <strong>800 kW</strong> 往下每 50 kW 掃描至 100 kW（計入超約 10% 內 2 倍、逾 10% 為 3 倍基本費罰款公式）。
+            <strong>• 費率來源說明：</strong>電動車電價依台電表定及高壓 95 折計收；高壓二段式與高壓三段式為參考預設值（含 5% 營業稅），實際計費請依最新台電公告電價表核對。<br />
+            <strong>• 獨立維護架構：</strong>計算公式與電價參數均獨立於外部程式檔與設定檔，<code>index.html</code> 不包含任何計算公式。<br />
+            <strong>• 契約容量規則：</strong>依台電高壓用戶實務門檻，最佳化一律自 <strong>800 kW</strong> 往下每 50 kW 掃描至 100 kW（計入超約 10% 內 2 倍、逾 10% 為 3 倍基本費罰款公式），並可透過左側滑桿或明細表手動調整。
           </div>
         </div>
       </details>

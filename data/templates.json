@@ -14,24 +14,8 @@
     "nonsummerOffpeakKwh": 61000,
     "nonsummerMaxKw": 700,
     "hasDlb": true,
-    "includeAncillary": true
-  },
-  "ev_hub_demo": {
-    "label": "範例：商用快充樞紐站（高壓電動車）",
-    "siteName": "示範場站－商用快充樞紐站",
-    "tariffType": "EV_HV_2TIER",
-    "currentContractKw": 1200,
-    "summerMonth": 8,
-    "summerPeakKwh": 15500,
-    "summerSemiKwh": 0,
-    "summerOffpeakKwh": 40000,
-    "summerMaxKw": 680,
-    "nonsummerMonth": 11,
-    "nonsummerPeakKwh": 14000,
-    "nonsummerOffpeakKwh": 37000,
-    "nonsummerMaxKw": 590,
-    "hasDlb": true,
-    "includeAncillary": true
+    "includeAdr": true,
+    "includeReserve": true
   },
   "hv2_factory_demo": {
     "label": "範例：一般工廠（高壓二段式）",
@@ -48,7 +32,8 @@
     "nonsummerOffpeakKwh": 58000,
     "nonsummerMaxKw": 780,
     "hasDlb": false,
-    "includeAncillary": true
+    "includeAdr": true,
+    "includeReserve": true
   },
   "hv3_factory_demo": {
     "label": "範例：製造廠區（高壓三段式）",
@@ -65,7 +50,8 @@
     "nonsummerOffpeakKwh": 58000,
     "nonsummerMaxKw": 780,
     "hasDlb": false,
-    "includeAncillary": true
+    "includeAdr": true,
+    "includeReserve": true
   },
   "blank": {
     "label": "空白案場（現場手填）",
@@ -82,6 +68,7 @@
     "nonsummerOffpeakKwh": 0,
     "nonsummerMaxKw": 0,
     "hasDlb": true,
-    "includeAncillary": true
+    "includeAdr": true,
+    "includeReserve": true
   }
 }
